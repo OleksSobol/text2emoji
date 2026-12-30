@@ -15,8 +15,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -26,11 +32,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -71,6 +80,17 @@ fun Text2EmojiScreen(
     // Derived value: re-calculated automatically when inputText or mode changes.
     val rawResult = translator.translate(inputText, mode)
 
+    // Holds the last 10 copied results so the user can re-copy them with one tap.
+    // listSaver lets rememberSaveable store a mutableStateListOf across rotation.
+    val history = rememberSaveable(
+        saver = listSaver<SnapshotStateList<String>, String>(
+            save = { it.toList() },
+            restore = { mutableStateListOf<String>().apply { addAll(it) } }
+        )
+    ) {
+        mutableStateListOf()
+    }
+
     // Holds which emoji option (0, 1, 2...) the user picked for each word position.
     // Resets automatically whenever inputText changes.
     val selectedChoices = remember(inputText) { mutableStateMapOf<Int, Int>() }
@@ -88,9 +108,10 @@ fun Text2EmojiScreen(
     val hasSwappableEmoji = activeTokens.any { it.alternatives.isNotEmpty() }
 
     Column(
-
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -184,10 +205,34 @@ fun Text2EmojiScreen(
         }
 
         Button(
-            onClick = { copyToClipboard(context, emojiOutput) },
+            onClick = {
+                copyToClipboard(context, emojiOutput)
+                history.remove(emojiOutput)
+                history.add(0, emojiOutput)
+                if (history.size > 10) {
+                    history.removeAt(history.lastIndex)
+                }
+            },
             enabled = emojiOutput.isNotEmpty()
         ) {
             Text("Copy")
+        }
+
+        if (history.isNotEmpty()) {
+            Text(
+                text = "Recent",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(history) { item ->
+                    AssistChip(
+                        onClick = { copyToClipboard(context, item) },
+                        label = { Text(item) }
+                    )
+                }
+            }
         }
     }
 }
@@ -195,6 +240,7 @@ fun Text2EmojiScreen(
 private fun copyToClipboard(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val clip = ClipData.newPlainText("text2emoji", text)
+    @Suppress("UsePropertyAccessSyntax")
     clipboard.setPrimaryClip(clip)
     Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
 }

@@ -2,7 +2,7 @@
 
 This plan breaks **text2emoji** into small, testable phases so we can ship a clean first version quickly while learning Kotlin step by step, and keep the architecture ready for future offline AI upgrades.
 
-> **Current status:** Phase 0 complete ✅ · Phase 1 core engine complete ✅ (CLDR expansion pending) · Phase 2 in progress (live input, mode toggle, tap-to-swap, copy button, and rotation-safe state done; **next: recent history chips**).
+> **Current status:** Phase 0 complete ✅ · Phase 1 core engine complete ✅ (CLDR expansion pending) · Phase 2 playground complete ✅ (next: persist history & settings, or start **Phase 3 — Floating Bubble Overlay**).
 
 ---
 
@@ -56,7 +56,8 @@ Goal: Have a usable, testable app on your phone right away.
   - [x] **One-tap Copy** button with `"Copied!"` feedback
   - [x] Preserve input text and mode across screen rotation (`rememberSaveable`)
   - [x] Proper `lineHeight` scaling for emoji-only and mixed text output
-  - [ ] **Recent history** list/chips (last ~10 conversions) with quick re-copy
+  - [x] **Recent history** list/chips (last ~10 conversions) with quick re-copy
+  - [x] Vertical scrolling + keyboard padding (`imePadding`) for landscape mode
 - [ ] Add Settings screen / bottom sheet:
   - [ ] Default mode (`Emoji only` / `Text + Emoji`)
   - [ ] Theme (`System` / `Light` / `Dark`)
