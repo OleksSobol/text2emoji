@@ -2,7 +2,7 @@
 
 This plan breaks **text2emoji** into small, testable phases so we can ship a clean first version quickly while learning Kotlin step by step, and keep the architecture ready for future offline AI upgrades.
 
-> **Current status:** Phase 0 complete ✅ · Phase 1 expanding to full **Unicode CLDR** dictionary · Phase 2 complete ✅ (live input, mode toggle, tap-to-swap, copy, history, persistence, Clear button, and rotation/landscape fixes).
+> **Current status:** Phase 0 complete ✅ · Phase 1 complete ✅ (3,805 words + 1,225 CLDR phrases) · Phase 2 finishing up (**next: Settings sheet with Theme & Default mode**).
 
 ---
 
@@ -30,9 +30,9 @@ Goal: Make text-to-emoji translation work reliably.
 
 - [x] Create Android project structure (`app` module, Kotlin + Jetpack Compose + Material 3)
 - [x] Define core models (`TranslationMode`, `TranslatedToken`, `TranslationResult`) and `EmojiTranslator` interface
-- [ ] Build the offline dataset pipeline:
+- [x] Build the offline dataset pipeline:
   - [x] Start with a curated seed JSON/Kotlin map (common phrases, words, punctuation, slang)
-  - [ ] Expand with Unicode **CLDR emoji annotations** (thousands of official emoji names & keywords)
+  - [x] Expand with Unicode **CLDR emoji annotations** (3,805 words + 1,225 phrases)
   - [x] Add **phrase table** (multi-word matches like `"what do you want"`, `"on my way"`, `"good morning"`)
   - [x] Add **synonym / slang map** (`"wanna"` → `"want"`, `"u"` → `"you"`, `"rn"` → `"now"`, etc.)
   - [x] Add **stopword list** for `Emoji only` mode

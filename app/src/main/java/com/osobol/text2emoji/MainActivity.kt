@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.osobol.text2emoji.translator.CldrDictionaryLoader
 import com.osobol.text2emoji.translator.DictionaryTranslator
 import com.osobol.text2emoji.translator.EmojiTranslator
 import com.osobol.text2emoji.translator.TranslationMode
@@ -71,9 +72,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Text2EmojiScreen(
     modifier: Modifier = Modifier,
-    translator: EmojiTranslator = remember { DictionaryTranslator() }
+    customTranslator: EmojiTranslator? = null
 ) {
     val context = LocalContext.current
+    val translator = customTranslator ?: remember(context) {
+        DictionaryTranslator(CldrDictionaryLoader.load(context.applicationContext))
+    }
     val prefs = remember(context) { AppPreferences(context.applicationContext) }
 
     // State: rememberSaveable keeps these alive across screen rotation too.
@@ -115,8 +119,8 @@ fun Text2EmojiScreen(
             .fillMaxSize()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
             text = "text2emoji",
