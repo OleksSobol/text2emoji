@@ -8,20 +8,25 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,9 +69,26 @@ fun Text2EmojiScreen(
     var mode by rememberSaveable { mutableStateOf(TranslationMode.EMOJI_ONLY) }
 
     // Derived value: re-calculated automatically when inputText or mode changes.
-    val emojiOutput = translator.translate(inputText, mode).toDisplayString()
+    val rawResult = translator.translate(inputText, mode)
+
+    // Holds which emoji option (0, 1, 2...) the user picked for each word position.
+    // Resets automatically whenever inputText changes.
+    val selectedChoices = remember(inputText) { mutableStateMapOf<Int, Int>() }
+
+    val activeTokens = rawResult.tokens.mapIndexed { index, token ->
+        val allChoices = listOfNotNull(token.emoji) + token.alternatives
+        if (allChoices.size <= 1) {
+            token
+        } else {
+            val choiceIndex = selectedChoices[index] ?: 0
+            token.copy(emoji = allChoices[choiceIndex])
+        }
+    }
+    val emojiOutput = rawResult.copy(tokens = activeTokens).toDisplayString()
+    val hasSwappableEmoji = activeTokens.any { it.alternatives.isNotEmpty() }
 
     Column(
+
         modifier = modifier
             .fillMaxSize()
             .padding(24.dp),
@@ -97,19 +119,69 @@ fun Text2EmojiScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text(
-            text = emojiOutput.ifEmpty { "Your emojis will appear here" },
-            fontSize = when {
-                emojiOutput.isEmpty() -> 16.sp
-                mode == TranslationMode.EMOJI_ONLY -> 32.sp
-                else -> 22.sp
-            },
-            lineHeight = when {
-                emojiOutput.isEmpty() -> 24.sp
-                mode == TranslationMode.EMOJI_ONLY -> 42.sp
-                else -> 32.sp
+        if (emojiOutput.isEmpty()) {
+            Text(
+                text = "Your emojis will appear here",
+                fontSize = 16.sp,
+                lineHeight = 24.sp
+            )
+        } else {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                activeTokens.forEachIndexed { index, token ->
+                    val originalToken = rawResult.tokens[index]
+                    val allChoices = listOfNotNull(originalToken.emoji) + originalToken.alternatives
+                    val canSwap = allChoices.size > 1
+                    val label = when (mode) {
+                        TranslationMode.EMOJI_ONLY -> token.emoji ?: return@forEachIndexed
+                        TranslationMode.TEXT_AND_EMOJI -> {
+                            val emoji = token.emoji
+                            if (emoji != null) {
+                                if (token.original.all { !it.isLetterOrDigit() }) emoji
+                                else "${token.original} $emoji"
+                            } else {
+                                token.original
+                            }
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (canSwap) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                        modifier = if (canSwap) {
+                            Modifier.clickable {
+                                val current = selectedChoices[index] ?: 0
+                                val next = if (current + 1 < allChoices.size) current + 1 else 0
+                                selectedChoices[index] = next
+                            }
+                        } else {
+                            Modifier
+                        }
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = if (mode == TranslationMode.EMOJI_ONLY) 32.sp else 20.sp,
+                            lineHeight = if (mode == TranslationMode.EMOJI_ONLY) 40.sp else 28.sp,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
-        )
+
+            if (hasSwappableEmoji) {
+                Text(
+                    text = "Tap any highlighted emoji to swap alternatives",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
 
         Button(
             onClick = { copyToClipboard(context, emojiOutput) },

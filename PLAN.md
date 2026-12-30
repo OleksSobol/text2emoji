@@ -2,6 +2,8 @@
 
 This plan breaks **text2emoji** into small, testable phases so we can ship a clean first version quickly while learning Kotlin step by step, and keep the architecture ready for future offline AI upgrades.
 
+> **Current status:** Phase 0 complete ✅ · Phase 1 core engine complete ✅ (CLDR expansion pending) · Phase 2 in progress (live input, mode toggle, tap-to-swap, copy button, and rotation-safe state done; **next: recent history chips**).
+
 ---
 
 ## Core Architecture Principles
@@ -50,8 +52,10 @@ Goal: Have a usable, testable app on your phone right away.
 - [ ] Build the main screen in Jetpack Compose:
   - [x] Input box with live conversion preview
   - [x] Mode toggle: **`Emoji only`** vs **`Text + Emoji`**
-  - [ ] **Tap any emoji** in the output to cycle or pick an alternative
+  - [x] **Tap any emoji** in the output to cycle or pick an alternative
   - [x] **One-tap Copy** button with `"Copied!"` feedback
+  - [x] Preserve input text and mode across screen rotation (`rememberSaveable`)
+  - [x] Proper `lineHeight` scaling for emoji-only and mixed text output
   - [ ] **Recent history** list/chips (last ~10 conversions) with quick re-copy
 - [ ] Add Settings screen / bottom sheet:
   - [ ] Default mode (`Emoji only` / `Text + Emoji`)
