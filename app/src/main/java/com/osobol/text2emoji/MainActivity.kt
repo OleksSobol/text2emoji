@@ -6,9 +6,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.osobol.text2emoji.translator.DictionaryTranslator
 import com.osobol.text2emoji.translator.EmojiTranslator
+import com.osobol.text2emoji.translator.TranslationMode
 import com.osobol.text2emoji.ui.theme.Text2emojiTheme
 
 class MainActivity : ComponentActivity() {
@@ -33,7 +36,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Text2emojiTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Text2Emor permissionsojiScreen(
+                    Text2EmojiScreen(
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -47,11 +50,12 @@ fun Text2EmojiScreen(
     modifier: Modifier = Modifier,
     translator: EmojiTranslator = remember { DictionaryTranslator() }
 ) {
-    // State: whenever inputText changes, Compose automatically redraws this screen.
+    // State: whenever inputText or mode changes, Compose automatically redraws this screen.
     var inputText by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf(TranslationMode.EMOJI_ONLY) }
 
-    // Derived value: re-calculated automatically when inputText changes.
-    val emojiOutput = translator.translate(inputText).toDisplayString()
+    // Derived value: re-calculated automatically when inputText or mode changes.
+    val emojiOutput = translator.translate(inputText, mode).toDisplayString()
 
     Column(
         modifier = modifier
@@ -64,6 +68,19 @@ fun Text2EmojiScreen(
             style = MaterialTheme.typography.headlineMedium
         )
 
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+             FilterChip(
+                selected = mode == TranslationMode.EMOJI_ONLY,
+                onClick = { mode = TranslationMode.EMOJI_ONLY },
+                label = { Text("Emoji only") }
+            )
+            FilterChip(
+                selected = mode == TranslationMode.TEXT_AND_EMOJI,
+                onClick = { mode = TranslationMode.TEXT_AND_EMOJI },
+                label = { Text("Text + Emoji") }
+            )
+        }
+
         OutlinedTextField(
             value = inputText,
             onValueChange = { newText -> inputText = newText },
@@ -73,7 +90,16 @@ fun Text2EmojiScreen(
 
         Text(
             text = emojiOutput.ifEmpty { "Your emojis will appear here" },
-            fontSize = if (emojiOutput.isEmpty()) 16.sp else 32.sp
+            fontSize = when {
+                emojiOutput.isEmpty() -> 16.sp
+                mode == TranslationMode.EMOJI_ONLY -> 32.sp
+                else -> 22.sp
+            },
+            lineHeight = when {
+                emojiOutput.isEmpty() -> 24.sp
+                mode == TranslationMode.EMOJI_ONLY -> 42.sp
+                else -> 32.sp
+            }
         )
     }
 }

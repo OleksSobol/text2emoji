@@ -11,7 +11,7 @@ class DictionaryTranslatorTest {
     @Test
     fun translatesKnownPhraseAndPunctuation() {
         val result = translator.translate("What do you want?", TranslationMode.EMOJI_ONLY)
-        assertEquals("❓🫵🙏❓", result.toDisplayString())
+        assertEquals("🫵🙏❓", result.toDisplayString())
     }
 
     @Test

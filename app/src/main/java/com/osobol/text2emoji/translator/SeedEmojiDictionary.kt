@@ -19,7 +19,7 @@ object SeedEmojiDictionary {
 
     val default: EmojiDictionary = EmojiDictionary(
         phrases = mapOf(
-            "what do you want" to listOf("❓🫵🙏", "🤔🫵", "❓👉"),
+            "what do you want" to listOf("🫵🙏", "🤔🫵", "👉"),
             "i love you" to listOf("❤️🫵", "😘❤️", "🥰"),
             "thank you" to listOf("🙏", "🙏❤️", "🙌"),
             "thanks a lot" to listOf("🙏✨", "🙌"),

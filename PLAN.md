@@ -49,7 +49,7 @@ Goal: Have a usable, testable app on your phone right away.
 
 - [ ] Build the main screen in Jetpack Compose:
   - [x] Input box with live conversion preview
-  - [ ] Mode toggle: **`Emoji only`** vs **`Text + Emoji`**
+  - [x] Mode toggle: **`Emoji only`** vs **`Text + Emoji`**
   - [ ] **Tap any emoji** in the output to cycle or pick an alternative
   - [ ] **One-tap Copy** button with `"Copied!"` feedback
   - [ ] **Recent history** list/chips (last ~10 conversions) with quick re-copy
