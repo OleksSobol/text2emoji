@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -40,6 +41,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -72,10 +74,11 @@ fun Text2EmojiScreen(
     translator: EmojiTranslator = remember { DictionaryTranslator() }
 ) {
     val context = LocalContext.current
+    val prefs = remember(context) { AppPreferences(context.applicationContext) }
 
     // State: rememberSaveable keeps these alive across screen rotation too.
     var inputText by rememberSaveable { mutableStateOf("") }
-    var mode by rememberSaveable { mutableStateOf(TranslationMode.EMOJI_ONLY) }
+    var mode by rememberSaveable { mutableStateOf(prefs.loadMode()) }
 
     // Derived value: re-calculated automatically when inputText or mode changes.
     val rawResult = translator.translate(inputText, mode)
@@ -88,7 +91,7 @@ fun Text2EmojiScreen(
             restore = { mutableStateListOf<String>().apply { addAll(it) } }
         )
     ) {
-        mutableStateListOf()
+        mutableStateListOf<String>().apply { addAll(prefs.loadHistory()) }
     }
 
     // Holds which emoji option (0, 1, 2...) the user picked for each word position.
@@ -123,12 +126,18 @@ fun Text2EmojiScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
              FilterChip(
                 selected = mode == TranslationMode.EMOJI_ONLY,
-                onClick = { mode = TranslationMode.EMOJI_ONLY },
+                onClick = {
+                    mode = TranslationMode.EMOJI_ONLY
+                    prefs.saveMode(mode)
+                },
                 label = { Text("Emoji only") }
             )
             FilterChip(
                 selected = mode == TranslationMode.TEXT_AND_EMOJI,
-                onClick = { mode = TranslationMode.TEXT_AND_EMOJI },
+                onClick = {
+                    mode = TranslationMode.TEXT_AND_EMOJI
+                    prefs.saveMode(mode)
+                },
                 label = { Text("Text + Emoji") }
             )
         }
@@ -212,6 +221,7 @@ fun Text2EmojiScreen(
                 if (history.size > 10) {
                     history.removeAt(history.lastIndex)
                 }
+                prefs.saveHistory(history)
             },
             enabled = emojiOutput.isNotEmpty()
         ) {
@@ -219,11 +229,25 @@ fun Text2EmojiScreen(
         }
 
         if (history.isNotEmpty()) {
-            Text(
-                text = "Recent",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Recent",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(
+                    onClick = {
+                        history.clear()
+                        prefs.clearHistory()
+                    }
+                ) {
+                    Text("Clear")
+                }
+            }
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(history) { item ->

@@ -2,7 +2,7 @@
 
 This plan breaks **text2emoji** into small, testable phases so we can ship a clean first version quickly while learning Kotlin step by step, and keep the architecture ready for future offline AI upgrades.
 
-> **Current status:** Phase 0 complete ✅ · Phase 1 core engine complete ✅ (CLDR expansion pending) · Phase 2 playground complete ✅ (next: persist history & settings, or start **Phase 3 — Floating Bubble Overlay**).
+> **Current status:** Phase 0 complete ✅ · Phase 1 expanding to full **Unicode CLDR** dictionary · Phase 2 complete ✅ (live input, mode toggle, tap-to-swap, copy, history, persistence, Clear button, and rotation/landscape fixes).
 
 ---
 
@@ -61,8 +61,8 @@ Goal: Have a usable, testable app on your phone right away.
 - [ ] Add Settings screen / bottom sheet:
   - [ ] Default mode (`Emoji only` / `Text + Emoji`)
   - [ ] Theme (`System` / `Light` / `Dark`)
-  - [ ] Clear history button
-- [ ] Persist settings & history locally (DataStore / SharedPreferences)
+  - [x] Clear history button
+- [x] Persist settings & history locally (SharedPreferences via `AppPreferences`)
 - [ ] Add placeholder **"Start Bubble"** card explaining overlay permission (wired up in Phase 3)
 
 ---
