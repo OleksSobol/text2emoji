@@ -1,6 +1,10 @@
 package com.osobol.text2emoji
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -19,8 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,9 +57,11 @@ fun Text2EmojiScreen(
     modifier: Modifier = Modifier,
     translator: EmojiTranslator = remember { DictionaryTranslator() }
 ) {
-    // State: whenever inputText or mode changes, Compose automatically redraws this screen.
-    var inputText by remember { mutableStateOf("") }
-    var mode by remember { mutableStateOf(TranslationMode.EMOJI_ONLY) }
+    val context = LocalContext.current
+
+    // State: rememberSaveable keeps these alive across screen rotation too.
+    var inputText by rememberSaveable { mutableStateOf("") }
+    var mode by rememberSaveable { mutableStateOf(TranslationMode.EMOJI_ONLY) }
 
     // Derived value: re-calculated automatically when inputText or mode changes.
     val emojiOutput = translator.translate(inputText, mode).toDisplayString()
@@ -101,8 +110,23 @@ fun Text2EmojiScreen(
                 else -> 32.sp
             }
         )
+
+        Button(
+            onClick = { copyToClipboard(context, emojiOutput) },
+            enabled = emojiOutput.isNotEmpty()
+        ) {
+            Text("Copy")
+        }
     }
 }
+
+private fun copyToClipboard(context: Context, text: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clip = ClipData.newPlainText("text2emoji", text)
+    clipboard.setPrimaryClip(clip)
+    Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+}
+    
 
 @Preview(showBackground = true)
 @Composable
