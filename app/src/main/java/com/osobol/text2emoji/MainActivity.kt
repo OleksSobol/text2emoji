@@ -388,6 +388,8 @@ fun Text2EmojiScreen(
                             } else {
                                 BubbleOverlayService.start(context)
                                 isBubbleRunning = true
+                                showSettings = false
+                                (context as? ComponentActivity)?.moveTaskToBack(true)
                             }
                         },
                         modifier = Modifier.fillMaxWidth()

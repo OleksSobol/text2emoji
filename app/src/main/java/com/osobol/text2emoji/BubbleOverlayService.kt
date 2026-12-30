@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -12,34 +14,52 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
+import android.widget.Button
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import com.osobol.text2emoji.translator.CldrDictionaryLoader
+import com.osobol.text2emoji.translator.DictionaryTranslator
+import com.osobol.text2emoji.translator.EmojiTranslator
+import com.osobol.text2emoji.translator.TranslationMode
+import com.osobol.text2emoji.translator.TranslationResult
 import kotlin.math.abs
 
 /**
  * Foreground service that draws the floating text2emoji bubble over other apps.
  *
- * Step 2 scope:
+ * Step 3 scope:
  * - Quiet persistent notification with a Stop button
  * - Draggable circular bubble that snaps to the left or right screen edge
- * - Tap detection (quick-input popup card comes next in Step 3)
+ * - Quick-input popup card: type -> live emoji preview -> Copy & collapse back to bubble
  */
 class BubbleOverlayService : Service() {
 
     private lateinit var windowManager: WindowManager
+    private lateinit var translator: EmojiTranslator
+    private lateinit var prefs: AppPreferences
+
     private var bubbleView: View? = null
     private lateinit var bubbleParams: WindowManager.LayoutParams
+    private var popupView: View? = null
 
     override fun onCreate() {
         super.onCreate()
         isRunning = true
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        translator = DictionaryTranslator(CldrDictionaryLoader.load(applicationContext))
+        prefs = AppPreferences(applicationContext)
 
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildNotification())
@@ -55,6 +75,7 @@ class BubbleOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        hidePopup()
         bubbleView?.let { view ->
             windowManager.removeView(view)
         }
@@ -135,11 +156,7 @@ class BubbleOverlayService : Service() {
                     val dx = abs(event.rawX - touchStartX)
                     val dy = abs(event.rawY - touchStartY)
                     if (dx < tapSlop && dy < tapSlop) {
-                        Toast.makeText(
-                            this,
-                            "Bubble tapped! Popup coming in Step 3.",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        showPopup()
                     } else {
                         snapToNearestEdge(view, sizePx, marginPx)
                     }
@@ -149,6 +166,326 @@ class BubbleOverlayService : Service() {
                 else -> false
             }
         }
+    }
+
+    private fun showPopup() {
+        if (popupView != null) return
+
+        bubbleView?.visibility = View.GONE
+        var mode = prefs.loadMode()
+        var lastInput = ""
+        var currentOutput = ""
+        val selectedChoices = mutableMapOf<Int, Int>()
+
+        val cardBg = GradientDrawable().apply {
+            cornerRadius = dpToPx(16f).toFloat()
+            setColor(Color.parseColor("#211F26"))
+            setStroke(dpToPx(1f), Color.parseColor("#49454F"))
+        }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = cardBg
+            elevation = dpToPx(10f).toFloat()
+            val pad = dpToPx(16f)
+            setPadding(pad, pad, pad, pad)
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val title = TextView(this).apply {
+            text = "text2emoji"
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        val modeButton = Button(this).apply {
+            text = if (mode == TranslationMode.EMOJI_ONLY) "Emoji only" else "Text + Emoji"
+            isAllCaps = false
+            textSize = 12f
+        }
+
+        val closeButton = Button(this).apply {
+            text = "✕"
+            isAllCaps = false
+            textSize = 14f
+            setOnClickListener { hidePopup() }
+        }
+
+        header.addView(title)
+        header.addView(modeButton)
+        header.addView(closeButton)
+
+        val input = EditText(this).apply {
+            hint = "Type something..."
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#938F99"))
+            isSingleLine = false
+            maxLines = 3
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(8f)
+            }
+        }
+
+        val previewPlaceholder = TextView(this).apply {
+            text = "Your emojis will appear here"
+            textSize = 16f
+            setTextColor(Color.parseColor("#CAC4D0"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(8f)
+                bottomMargin = dpToPx(8f)
+            }
+        }
+
+        val chipsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val chipsScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(8f)
+                bottomMargin = dpToPx(4f)
+            }
+            addView(chipsRow)
+        }
+
+        val swapHint = TextView(this).apply {
+            text = "Tap any highlighted emoji to swap"
+            textSize = 12f
+            setTextColor(Color.parseColor("#938F99"))
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dpToPx(8f)
+            }
+        }
+
+        val copyButton = Button(this).apply {
+            text = "Copy & Close"
+            isAllCaps = false
+            isEnabled = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            setOnClickListener {
+                if (currentOutput.isNotEmpty()) {
+                    copyAndSave(currentOutput)
+                    hidePopup()
+                }
+            }
+        }
+
+        fun renderTokens(rawText: String, rawResult: TranslationResult) {
+            chipsRow.removeAllViews()
+
+            val activeTokens = rawResult.tokens.mapIndexed { index, token ->
+                val allChoices = listOfNotNull(token.emoji) + token.alternatives
+                if (allChoices.size <= 1) {
+                    token
+                } else {
+                    val chosen = selectedChoices[index] ?: 0
+                    token.copy(emoji = allChoices[chosen])
+                }
+            }
+
+            currentOutput = rawResult.copy(tokens = activeTokens).toDisplayString()
+            if (currentOutput.isEmpty()) {
+                previewPlaceholder.visibility = View.VISIBLE
+                chipsScroll.visibility = View.GONE
+                swapHint.visibility = View.GONE
+                copyButton.isEnabled = false
+                return
+            }
+
+            previewPlaceholder.visibility = View.GONE
+            chipsScroll.visibility = View.VISIBLE
+            copyButton.isEnabled = true
+
+            var hasSwappable = false
+            activeTokens.forEachIndexed { index, token ->
+                val originalToken = rawResult.tokens[index]
+                val allChoices = listOfNotNull(originalToken.emoji) + originalToken.alternatives
+                val canSwap = allChoices.size > 1
+                if (canSwap) hasSwappable = true
+
+                val label = when (mode) {
+                    TranslationMode.EMOJI_ONLY -> token.emoji ?: return@forEachIndexed
+                    TranslationMode.TEXT_AND_EMOJI -> {
+                        val emoji = token.emoji
+                        if (emoji != null) {
+                            if (token.original.all { !it.isLetterOrDigit() }) emoji
+                            else "${token.original} $emoji"
+                        } else {
+                            token.original
+                        }
+                    }
+                }
+
+                val pill = TextView(this).apply {
+                    text = label
+                    textSize = if (mode == TranslationMode.EMOJI_ONLY) 26f else 17f
+                    setTextColor(Color.WHITE)
+                    val hPad = dpToPx(8f)
+                    val vPad = dpToPx(4f)
+                    setPadding(hPad, vPad, hPad, vPad)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        marginEnd = dpToPx(6f)
+                    }
+                    if (canSwap) {
+                        background = GradientDrawable().apply {
+                            cornerRadius = dpToPx(10f).toFloat()
+                            setColor(Color.parseColor("#4F378B"))
+                        }
+                        setOnClickListener {
+                            val current = selectedChoices[index] ?: 0
+                            val next = if (current + 1 < allChoices.size) current + 1 else 0
+                            selectedChoices[index] = next
+                            renderTokens(rawText, rawResult)
+                        }
+                    }
+                }
+                chipsRow.addView(pill)
+            }
+
+            swapHint.visibility = if (hasSwappable) View.VISIBLE else View.GONE
+        }
+
+        fun updatePreview(rawText: String) {
+            if (rawText != lastInput) {
+                selectedChoices.clear()
+                lastInput = rawText
+            }
+            val rawResult = translator.translate(rawText, mode)
+            renderTokens(rawText, rawResult)
+        }
+
+        modeButton.setOnClickListener {
+            mode = if (mode == TranslationMode.EMOJI_ONLY) {
+                TranslationMode.TEXT_AND_EMOJI
+            } else {
+                TranslationMode.EMOJI_ONLY
+            }
+            modeButton.text = if (mode == TranslationMode.EMOJI_ONLY) "Emoji only" else "Text + Emoji"
+            prefs.saveMode(mode)
+            updatePreview(input.text.toString())
+        }
+
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                updatePreview(s?.toString().orEmpty())
+            }
+        })
+
+        root.addView(header)
+        root.addView(input)
+        root.addView(previewPlaceholder)
+        root.addView(chipsScroll)
+        root.addView(swapHint)
+        root.addView(copyButton)
+
+        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+
+        val popupWidth = (resources.displayMetrics.widthPixels * 0.92f).toInt()
+        val popupParams = WindowManager.LayoutParams(
+            popupWidth,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            layoutType,
+            // Allows keyboard focus inside the EditText while touching outside still goes to apps behind.
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = dpToPx(80f)
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+        }
+
+        windowManager.addView(root, popupParams)
+        popupView = root
+
+        // Let the user drag the popup window around by its header bar.
+        var dragStartX = 0
+        var dragStartY = 0
+        var touchStartX = 0f
+        var touchStartY = 0f
+        header.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    dragStartX = popupParams.x
+                    dragStartY = popupParams.y
+                    touchStartX = event.rawX
+                    touchStartY = event.rawY
+                    true
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    popupParams.x = dragStartX + (event.rawX - touchStartX).toInt()
+                    popupParams.y = dragStartY + (event.rawY - touchStartY).toInt()
+                    windowManager.updateViewLayout(root, popupParams)
+                    true
+                }
+
+                else -> false
+            }
+        }
+
+        input.requestFocus()
+        input.postDelayed({
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        }, 120L)
+    }
+
+    private fun hidePopup() {
+        val view = popupView ?: return
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(view.windowToken, 0)
+        windowManager.removeView(view)
+        popupView = null
+        bubbleView?.visibility = View.VISIBLE
+    }
+
+    private fun copyAndSave(text: String) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("text2emoji", text))
+
+        val updated = prefs.loadHistory().toMutableList()
+        updated.remove(text)
+        updated.add(0, text)
+        if (updated.size > 10) {
+            updated.removeAt(updated.lastIndex)
+        }
+        prefs.saveHistory(updated)
+
+        Toast.makeText(this, "Copied!", Toast.LENGTH_SHORT).show()
     }
 
     private fun snapToNearestEdge(view: View, sizePx: Int, marginPx: Int) {
