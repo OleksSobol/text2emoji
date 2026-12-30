@@ -2,7 +2,7 @@
 
 This plan breaks **text2emoji** into small, testable phases so we can ship a clean first version quickly while learning Kotlin step by step, and keep the architecture ready for future offline AI upgrades.
 
-> **Current status:** Phase 0 complete ✅ · Phase 1 complete ✅ (3,805 words + 1,225 CLDR phrases) · Phase 2 complete ✅ (**next: Phase 3 — Floating Bubble Overlay**).
+> **Current status:** Phase 0 complete ✅ · Phase 1 complete ✅ (3,805 words + 1,225 CLDR phrases) · Phase 2 complete ✅ · Phase 3 in progress (**Step 2: draggable `BubbleOverlayService`**).
 
 ---
 
@@ -70,8 +70,8 @@ Goal: Have a usable, testable app on your phone right away.
 ## Phase 3 — Floating Bubble Overlay & System Integration
 Goal: Deliver the signature `text2emoji` bubble experience.
 
-- [ ] Declare and guide users through permissions:
-  - [ ] `SYSTEM_ALERT_WINDOW` ("Draw over other apps")
+- [x] Declare and guide users through permissions:
+  - [x] `SYSTEM_ALERT_WINDOW` ("Draw over other apps")
   - [ ] `POST_NOTIFICATIONS` (Android 13+) for the foreground service notification
 - [ ] Implement `BubbleOverlayService` (Foreground Service + `WindowManager`):
   - [ ] Persistent low-priority notification with **Pause / Dismiss** actions

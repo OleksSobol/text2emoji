@@ -3,7 +3,10 @@ package com.osobol.text2emoji
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -36,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -51,6 +55,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.osobol.text2emoji.translator.CldrDictionaryLoader
 import com.osobol.text2emoji.translator.DictionaryTranslator
 import com.osobol.text2emoji.translator.EmojiTranslator
@@ -100,6 +107,22 @@ fun Text2EmojiScreen(
     }
     val prefs = remember(context) { AppPreferences(context.applicationContext) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+
+    // Checks if Android's "Display over other apps" permission is granted.
+    // Refreshes automatically when the user comes back from the Settings screen.
+    var hasOverlayPermission by remember {
+        mutableStateOf(Settings.canDrawOverlays(context))
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasOverlayPermission = Settings.canDrawOverlays(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     // State: rememberSaveable keeps these alive across screen rotation too.
     var inputText by rememberSaveable { mutableStateOf("") }
@@ -347,6 +370,38 @@ fun Text2EmojiScreen(
                     )
                 }
 
+                Text(
+                    text = "Floating Bubble",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (hasOverlayPermission) {
+                    OutlinedButton(
+                        onClick = {
+                            Toast.makeText(
+                                context,
+                                "Bubble service coming in Step 2!",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Start Bubble")
+                    }
+                } else {
+                    Text(
+                        text = "Requires \"Display over other apps\" permission.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { openOverlayPermissionSettings(context) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Grant overlay permission")
+                    }
+                }
+
                 OutlinedButton(
                     onClick = {
                         history.clear()
@@ -368,6 +423,14 @@ private fun copyToClipboard(context: Context, text: String) {
     @Suppress("UsePropertyAccessSyntax")
     clipboard.setPrimaryClip(clip)
     Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+}
+
+private fun openOverlayPermissionSettings(context: Context) {
+    val intent = Intent(
+        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+        Uri.parse("package:${context.packageName}")
+    )
+    context.startActivity(intent)
 }
     
 
