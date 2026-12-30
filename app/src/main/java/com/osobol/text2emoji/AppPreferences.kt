@@ -3,8 +3,14 @@ package com.osobol.text2emoji
 import android.content.Context
 import com.osobol.text2emoji.translator.TranslationMode
 
+enum class AppTheme(val label: String) {
+    SYSTEM("System"),
+    LIGHT("Light"),
+    DARK("Dark")
+}
+
 /**
- * Tiny SharedPreferences wrapper so the user's mode and recent history
+ * Tiny SharedPreferences wrapper so the user's mode, theme, and recent history
  * survive closing and reopening the app.
  */
 class AppPreferences(context: Context) {
@@ -19,6 +25,16 @@ class AppPreferences(context: Context) {
 
     fun saveMode(mode: TranslationMode) {
         prefs.edit().putString(KEY_MODE, mode.name).apply()
+    }
+
+    fun loadTheme(): AppTheme {
+        val savedName = prefs.getString(KEY_THEME, null)
+        return AppTheme.entries.firstOrNull { it.name == savedName }
+            ?: AppTheme.SYSTEM
+    }
+
+    fun saveTheme(theme: AppTheme) {
+        prefs.edit().putString(KEY_THEME, theme.name).apply()
     }
 
     fun loadHistory(): List<String> {
@@ -38,6 +54,7 @@ class AppPreferences(context: Context) {
     private companion object {
         const val PREFS_NAME = "text2emoji_prefs"
         const val KEY_MODE = "default_mode"
+        const val KEY_THEME = "app_theme"
         const val KEY_HISTORY = "recent_history"
         // Rare delimiter so normal spaces and emojis inside history items are never split.
         const val HISTORY_SEPARATOR = "\u001F"

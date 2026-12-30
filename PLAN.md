@@ -2,7 +2,7 @@
 
 This plan breaks **text2emoji** into small, testable phases so we can ship a clean first version quickly while learning Kotlin step by step, and keep the architecture ready for future offline AI upgrades.
 
-> **Current status:** Phase 0 complete ✅ · Phase 1 complete ✅ (3,805 words + 1,225 CLDR phrases) · Phase 2 finishing up (**next: Settings sheet with Theme & Default mode**).
+> **Current status:** Phase 0 complete ✅ · Phase 1 complete ✅ (3,805 words + 1,225 CLDR phrases) · Phase 2 complete ✅ (**next: Phase 3 — Floating Bubble Overlay**).
 
 ---
 
@@ -49,7 +49,7 @@ Goal: Make text-to-emoji translation work reliably.
 ## Phase 2 — Main App UI (In-App Playground & Setup)
 Goal: Have a usable, testable app on your phone right away.
 
-- [ ] Build the main screen in Jetpack Compose:
+- [x] Build the main screen in Jetpack Compose:
   - [x] Input box with live conversion preview
   - [x] Mode toggle: **`Emoji only`** vs **`Text + Emoji`**
   - [x] **Tap any emoji** in the output to cycle or pick an alternative
@@ -58,9 +58,9 @@ Goal: Have a usable, testable app on your phone right away.
   - [x] Proper `lineHeight` scaling for emoji-only and mixed text output
   - [x] **Recent history** list/chips (last ~10 conversions) with quick re-copy
   - [x] Vertical scrolling + keyboard padding (`imePadding`) for landscape mode
-- [ ] Add Settings screen / bottom sheet:
-  - [ ] Default mode (`Emoji only` / `Text + Emoji`)
-  - [ ] Theme (`System` / `Light` / `Dark`)
+- [x] Add Settings screen / bottom sheet:
+  - [x] Default mode (`Emoji only` / `Text + Emoji`)
+  - [x] Theme (`System` / `Light` / `Dark`)
   - [x] Clear history button
 - [x] Persist settings & history locally (SharedPreferences via `AppPreferences`)
 - [ ] Add placeholder **"Start Bubble"** card explaining overlay permission (wired up in Phase 3)

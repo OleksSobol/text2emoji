@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -24,8 +25,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -58,10 +62,23 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Text2emojiTheme {
+            val prefs = remember { AppPreferences(applicationContext) }
+            var appTheme by rememberSaveable { mutableStateOf(prefs.loadTheme()) }
+            val isDark = when (appTheme) {
+                AppTheme.SYSTEM -> isSystemInDarkTheme()
+                AppTheme.LIGHT -> false
+                AppTheme.DARK -> true
+            }
+
+            Text2emojiTheme(darkTheme = isDark) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Text2EmojiScreen(
-                        modifier = Modifier.padding(innerPadding)
+                        modifier = Modifier.padding(innerPadding),
+                        appTheme = appTheme,
+                        onThemeChange = { newTheme ->
+                            appTheme = newTheme
+                            prefs.saveTheme(newTheme)
+                        }
                     )
                 }
             }
@@ -69,9 +86,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Text2EmojiScreen(
     modifier: Modifier = Modifier,
+    appTheme: AppTheme = AppTheme.SYSTEM,
+    onThemeChange: (AppTheme) -> Unit = {},
     customTranslator: EmojiTranslator? = null
 ) {
     val context = LocalContext.current
@@ -79,6 +99,7 @@ fun Text2EmojiScreen(
         DictionaryTranslator(CldrDictionaryLoader.load(context.applicationContext))
     }
     val prefs = remember(context) { AppPreferences(context.applicationContext) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
 
     // State: rememberSaveable keeps these alive across screen rotation too.
     var inputText by rememberSaveable { mutableStateOf("") }
@@ -122,10 +143,19 @@ fun Text2EmojiScreen(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "text2emoji",
-            style = MaterialTheme.typography.headlineMedium
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "text2emoji",
+                style = MaterialTheme.typography.headlineMedium
+            )
+            TextButton(onClick = { showSettings = true }) {
+                Text("Settings")
+            }
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
              FilterChip(
@@ -259,6 +289,73 @@ fun Text2EmojiScreen(
                         onClick = { copyToClipboard(context, item) },
                         label = { Text(item) }
                     )
+                }
+            }
+        }
+    }
+
+    if (showSettings) {
+        ModalBottomSheet(onDismissRequest = { showSettings = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Settings",
+                    style = MaterialTheme.typography.titleLarge
+                )
+
+                Text(
+                    text = "Theme",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppTheme.entries.forEach { option ->
+                        FilterChip(
+                            selected = appTheme == option,
+                            onClick = { onThemeChange(option) },
+                            label = { Text(option.label) }
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Default mode",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = mode == TranslationMode.EMOJI_ONLY,
+                        onClick = {
+                            mode = TranslationMode.EMOJI_ONLY
+                            prefs.saveMode(mode)
+                        },
+                        label = { Text("Emoji only") }
+                    )
+                    FilterChip(
+                        selected = mode == TranslationMode.TEXT_AND_EMOJI,
+                        onClick = {
+                            mode = TranslationMode.TEXT_AND_EMOJI
+                            prefs.saveMode(mode)
+                        },
+                        label = { Text("Text + Emoji") }
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        history.clear()
+                        prefs.clearHistory()
+                    },
+                    enabled = history.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Clear recent history")
                 }
             }
         }
