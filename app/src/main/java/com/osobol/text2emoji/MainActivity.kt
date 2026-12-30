@@ -113,11 +113,15 @@ fun Text2EmojiScreen(
     var hasOverlayPermission by remember {
         mutableStateOf(Settings.canDrawOverlays(context))
     }
+    var isBubbleRunning by remember {
+        mutableStateOf(BubbleOverlayService.isRunning)
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasOverlayPermission = Settings.canDrawOverlays(context)
+                isBubbleRunning = BubbleOverlayService.isRunning
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -378,15 +382,17 @@ fun Text2EmojiScreen(
                 if (hasOverlayPermission) {
                     OutlinedButton(
                         onClick = {
-                            Toast.makeText(
-                                context,
-                                "Bubble service coming in Step 2!",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            if (isBubbleRunning) {
+                                BubbleOverlayService.stop(context)
+                                isBubbleRunning = false
+                            } else {
+                                BubbleOverlayService.start(context)
+                                isBubbleRunning = true
+                            }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Start Bubble")
+                        Text(if (isBubbleRunning) "Stop Bubble" else "Start Bubble")
                     }
                 } else {
                     Text(
