@@ -19,28 +19,28 @@ This plan breaks **text2emoji** into small, testable phases so we can ship a cle
 - [x] Choose tech stack (**Kotlin + Jetpack Compose**)
 - [x] Initialize git repository
 - [x] Write `README.md` and `PLAN.md`
-- [ ] Install Android Studio + Android SDK and verify running a hello-world app on a physical phone
+- [x] Install Android Studio + Android SDK and verify running a hello-world app on a physical phone
 
 ---
 
 ## Phase 1 — Core Translator Engine (Pure Kotlin)
-Goal: Make text-to-emoji translation work reliably *before* worrying about bubbles or permissions.
+Goal: Make text-to-emoji translation work reliably.
 
-- [ ] Create Android project structure (`app` module, Kotlin + Jetpack Compose + Material 3)
-- [ ] Define core models (`TranslationMode`, `TranslatedToken`, `TranslationResult`) and `EmojiTranslator` interface
+- [x] Create Android project structure (`app` module, Kotlin + Jetpack Compose + Material 3)
+- [x] Define core models (`TranslationMode`, `TranslatedToken`, `TranslationResult`) and `EmojiTranslator` interface
 - [ ] Build the offline dataset pipeline:
-  - [ ] Start with a curated seed JSON (common phrases, words, punctuation, slang)
+  - [x] Start with a curated seed JSON/Kotlin map (common phrases, words, punctuation, slang)
   - [ ] Expand with Unicode **CLDR emoji annotations** (thousands of official emoji names & keywords)
-  - [ ] Add **phrase table** (multi-word matches like `"what do you want"`, `"on my way"`, `"good morning"`)
-  - [ ] Add **synonym / slang map** (`"wanna"` → `"want"`, `"u"` → `"you"`, `"rn"` → `"now"`, etc.)
-  - [ ] Add **stopword list** for `Emoji only` mode
-- [ ] Implement `DictionaryTranslator`:
-  - [ ] Normalize text & expand contractions (`"don't"` → `"do not"`)
-  - [ ] Longest-phrase-first matching (3–4 words → 2 words → 1 word)
-  - [ ] Basic stemming (`"running"` → `"run"`, `"dogs"` → `"dog"`)
-  - [ ] Punctuation mapping (`?` → `❓`, `!` → `❗`, `...` → `💭`)
-  - [ ] Return primary emoji + top 3–5 alternatives per token
-- [ ] Write JUnit unit tests for edge cases, modes, and phrase priority
+  - [x] Add **phrase table** (multi-word matches like `"what do you want"`, `"on my way"`, `"good morning"`)
+  - [x] Add **synonym / slang map** (`"wanna"` → `"want"`, `"u"` → `"you"`, `"rn"` → `"now"`, etc.)
+  - [x] Add **stopword list** for `Emoji only` mode
+- [x] Implement `DictionaryTranslator`:
+  - [x] Normalize text & expand contractions (`"don't"` → `"do not"`)
+  - [x] Longest-phrase-first matching (3–4 words → 2 words → 1 word)
+  - [x] Basic stemming (`"running"` → `"run"`, `"dogs"` → `"dog"`)
+  - [x] Punctuation mapping (`?` → `❓`, `!` → `❗`, `...` → `💭`)
+  - [x] Return primary emoji + top 3–5 alternatives per token
+- [x] Write JUnit unit tests for edge cases, modes, and phrase priority
 
 ---
 
@@ -48,7 +48,7 @@ Goal: Make text-to-emoji translation work reliably *before* worrying about bubbl
 Goal: Have a usable, testable app on your phone right away.
 
 - [ ] Build the main screen in Jetpack Compose:
-  - [ ] Input box with live conversion preview
+  - [x] Input box with live conversion preview
   - [ ] Mode toggle: **`Emoji only`** vs **`Text + Emoji`**
   - [ ] **Tap any emoji** in the output to cycle or pick an alternative
   - [ ] **One-tap Copy** button with `"Copied!"` feedback
