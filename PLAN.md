@@ -2,7 +2,7 @@
 
 This plan breaks **text2emoji** into small, testable phases so we can ship a clean first version quickly while learning Kotlin step by step, and keep the architecture ready for future offline AI upgrades.
 
-> **Current status:** Phase 0 complete ✅ · Phase 1 complete ✅ (3,805 words + 1,225 CLDR phrases) · Phase 2 complete ✅ · Phase 3 complete ✅ (**next: Phase 4 — Polish & Google Play Release**).
+> **Current status:** Phase 0–3 complete ✅ (3,786 CLDR words + 1,225 CLDR phrases + 1,121 popular phrases) · Phase 4 in progress (app icon, splash, accessibility, `PRIVACY_POLICY.md`, `PLAY_STORE_LISTING.md` done; remaining: screenshots/graphic, signed `.aab`, Play Store rollout) · Phase 5 started (on-device Gemini Nano via `GeminiNanoTranslator`).
 
 ---
 
@@ -63,7 +63,7 @@ Goal: Have a usable, testable app on your phone right away.
   - [x] Theme (`System` / `Light` / `Dark`)
   - [x] Clear history button
 - [x] Persist settings & history locally (SharedPreferences via `AppPreferences`)
-- [ ] Add placeholder **"Start Bubble"** card explaining overlay permission (wired up in Phase 3)
+- [x] Add **"Start Bubble"** card explaining overlay permission (wired up in Phase 3)
 
 ---
 
@@ -98,7 +98,8 @@ Goal: Prepare and publish a clean, compliant v1.0 on Google Play.
 - [x] Review Play Store policy requirements for `SYSTEM_ALERT_WINDOW` and foreground services
 - [x] Write Privacy Policy (easy: app works 100% offline, collects no data)
 - [ ] Generate signed release build (`.aab`), test on physical device
-- [x] Prepare Play Store listing (short/full description, screenshots, feature graphic)
+- [x] Draft Play Store listing text & compliance declarations (`PLAY_STORE_LISTING.md`)
+- [ ] Capture Play Store screenshots and create feature graphic
 - [ ] Publish to Internal Testing → Closed Testing → Production
 
 ---
@@ -108,7 +109,7 @@ Goal: Understand full sentences, tone, and idioms completely offline.
 
 - [ ] Benchmark lightweight on-device options:
   - [ ] **Sentence / word embeddings** (e.g., LiteRT/TFLite or ONNX Runtime) matched against precomputed emoji keyword vectors
-  - [ ] **Small on-device LLM** (e.g., MediaPipe / Gemini Nano via AICore where supported)
+  - [x] **Small on-device LLM** (Gemini Nano via ML Kit GenAI Prompt API in `GeminiNanoTranslator` where supported)
 - [ ] Implement `LocalAiTranslator` conforming to `EmojiTranslator`
 - [ ] Add hybrid mode: use AI for full-sentence vibes/idioms + fast dictionary fallback
 - [ ] Evaluate APK/download size (consider optional in-app model download so base app stays tiny)
