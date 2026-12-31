@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.osobol.text2emoji.translator.CldrDictionaryLoader
 import com.osobol.text2emoji.translator.DictionaryTranslator
@@ -124,6 +125,9 @@ fun Text2EmojiScreen(
 
     LaunchedEffect(Unit) {
         aiStatus = aiTranslator.checkAvailability()
+        if (aiStatus == FeatureStatus.AVAILABLE) {
+            aiTranslator.warmupIfAvailable()
+        }
     }
     DisposableEffect(Unit) {
         onDispose { aiTranslator.close() }
@@ -348,6 +352,34 @@ fun Text2EmojiScreen(
                     enabled = inputText.isNotBlank() && !isAiLoading
                 ) {
                     Text(if (isAiLoading) "Thinking..." else "AI Enhance")
+                }
+            } else if (aiStatus == FeatureStatus.DOWNLOADABLE || aiStatus == FeatureStatus.DOWNLOADING) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            aiStatus = FeatureStatus.DOWNLOADING
+                            aiTranslator.download()?.collect { status ->
+                                when (status) {
+                                    is DownloadStatus.DownloadCompleted -> {
+                                        aiStatus = FeatureStatus.AVAILABLE
+                                        aiTranslator.warmupIfAvailable()
+                                    }
+                                    is DownloadStatus.DownloadFailed -> {
+                                        aiStatus = FeatureStatus.DOWNLOADABLE
+                                        Toast.makeText(
+                                            context,
+                                            "AI model download failed",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                    else -> Unit
+                                }
+                            }
+                        }
+                    },
+                    enabled = aiStatus == FeatureStatus.DOWNLOADABLE
+                ) {
+                    Text(if (aiStatus == FeatureStatus.DOWNLOADING) "Downloading AI..." else "Enable AI")
                 }
             }
         }

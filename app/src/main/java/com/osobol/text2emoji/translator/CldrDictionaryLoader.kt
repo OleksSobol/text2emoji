@@ -11,17 +11,20 @@ import android.content.Context
  */
 object CldrDictionaryLoader {
 
+    private const val POPULAR_PHRASES_ASSET = "popular_phrases.tsv"
     private const val WORDS_ASSET = "cldr_words.tsv"
     private const val PHRASES_ASSET = "cldr_phrases.tsv"
 
     fun load(context: Context): EmojiDictionary {
         val base = SeedEmojiDictionary.default
+        val popularPhrases = readTsv(context, POPULAR_PHRASES_ASSET)
         val cldrWords = readTsv(context, WORDS_ASSET)
         val cldrPhrases = readTsv(context, PHRASES_ASSET)
 
+        val seedAndCldrPhrases = mergePreferFirst(primary = base.phrases, fallback = cldrPhrases)
         return base.copy(
             words = mergePreferFirst(primary = base.words, fallback = cldrWords),
-            phrases = mergePreferFirst(primary = base.phrases, fallback = cldrPhrases)
+            phrases = mergePreferFirst(primary = popularPhrases, fallback = seedAndCldrPhrases)
         )
     }
 

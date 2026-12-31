@@ -11,7 +11,10 @@ package com.osobol.text2emoji.translator
  */
 class DictionaryTranslator(
     private val dictionary: EmojiDictionary = SeedEmojiDictionary.default,
-    private val maxPhraseWords: Int = 4
+    private val maxPhraseWords: Int = maxOf(
+        8,
+        dictionary.phrases.keys.maxOfOrNull { it.count { ch -> ch == ' ' } + 1 } ?: 8
+    )
 ) : EmojiTranslator {
 
     override fun translate(text: String, mode: TranslationMode): TranslationResult {
@@ -193,6 +196,27 @@ class DictionaryTranslator(
                 add(base.dropLast(1))
             }
             add("${base}e")
+        }
+        if (word.length > 4 && word.endsWith("ies")) {
+            add("${word.removeSuffix("ies")}y")
+        }
+        if (word.length > 4 && word.endsWith("ied")) {
+            add("${word.removeSuffix("ied")}y")
+        }
+        if (word.length > 4 && word.endsWith("ly")) {
+            val base = word.removeSuffix("ly")
+            add(base)
+            if (base.endsWith("i")) {
+                add("${base.dropLast(1)}y")
+            }
+        }
+        if (word.length > 4 && word.endsWith("er")) {
+            add(word.removeSuffix("er"))
+            add("${word.removeSuffix("er")}e")
+        }
+        if (word.length > 5 && word.endsWith("est")) {
+            add(word.removeSuffix("est"))
+            add("${word.removeSuffix("est")}e")
         }
         if (word.length > 3 && word.endsWith("ed")) {
             val base = word.removeSuffix("ed")

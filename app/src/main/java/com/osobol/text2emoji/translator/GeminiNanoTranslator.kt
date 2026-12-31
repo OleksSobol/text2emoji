@@ -1,11 +1,13 @@
 package com.osobol.text2emoji.translator
 
+import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.TextPart
 import com.google.mlkit.genai.prompt.generateContentRequest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 /**
@@ -36,6 +38,25 @@ class GeminiNanoTranslator {
         }
     }
 
+    fun download(): Flow<DownloadStatus>? {
+        return try {
+            getOrCreateModel()?.download()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun warmupIfAvailable() = withContext(Dispatchers.IO) {
+        try {
+            val client = getOrCreateModel() ?: return@withContext
+            if (client.checkStatus() == FeatureStatus.AVAILABLE) {
+                client.warmup()
+            }
+        } catch (_: Exception) {
+            // Safe to ignore warmup failures.
+        }
+    }
+
     suspend fun statusDebugLabel(): String = withContext(Dispatchers.IO) {
         try {
             val client = getOrCreateModel() ?: return@withContext "Client init failed"
@@ -63,10 +84,21 @@ class GeminiNanoTranslator {
 
                 val prompt = when (mode) {
                     TranslationMode.EMOJI_ONLY ->
-                        "Translate the following sentence into ONLY emojis that clearly convey its meaning, people, and emotion. Output only emojis with no words or explanation.\n\n$text"
+                        """
+                        Convert the message into ONLY emojis that express the full meaning and emotion. No words, no quotes, no explanation.
+                        "your dad is mad about too much laundry" -> 👨😠😫🧺
+                        "stuck in traffic running late" -> 🚗🚦🏃⏰
+                        "let me know when you get home" -> 🏡💬🔑
+                        "$text" ->
+                        """.trimIndent()
 
                     TranslationMode.TEXT_AND_EMOJI ->
-                        "Rewrite the following sentence adding fitting emojis next to key words and feelings. Output only the rewritten sentence with no explanation.\n\n$text"
+                        """
+                        Add fitting emojis next to key words and feelings in the message. Output only the rewritten message with no quotes or explanation.
+                        "your dad is mad about too much laundry" -> your dad 👨 is mad 😠 about too much 😫 laundry 🧺
+                        "stuck in traffic running late" -> stuck in traffic 🚗🚦 running late 🏃⏰
+                        "$text" ->
+                        """.trimIndent()
                 }
 
                 val request = generateContentRequest(TextPart(prompt)) {

@@ -58,4 +58,24 @@ class DictionaryTranslatorTest {
         val result = translator.translate("I'm not happy", TranslationMode.EMOJI_ONLY)
         assertEquals("🙋😔", result.toDisplayString())
     }
+
+    @Test
+    fun handlesExtendedStemmingSuffixes() {
+        val result = translator.translate("happily babies", TranslationMode.EMOJI_ONLY)
+        assertEquals("😊👶", result.toDisplayString())
+    }
+
+    @Test
+    fun matchesPhrasesLongerThanFourWords() {
+        val customDict = SeedEmojiDictionary.default.copy(
+            phrases = SeedEmojiDictionary.default.phrases +
+                ("let me know when you get home" to listOf("🏡💬"))
+        )
+        val longTranslator = DictionaryTranslator(customDict)
+        val result = longTranslator.translate(
+            "please let me know when you get home!",
+            TranslationMode.EMOJI_ONLY
+        )
+        assertEquals("🙏🏡💬❗", result.toDisplayString())
+    }
 }
