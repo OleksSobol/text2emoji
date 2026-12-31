@@ -35,7 +35,28 @@ object SeedEmojiDictionary {
             "well done" to listOf("👏🎉", "🏆👏"),
             "i am sorry" to listOf("😔🙏", "🙏💔"),
             "what time" to listOf("❓⏰", "🕒❓"),
-            "how are you" to listOf("👋❓😊", "😊❓")
+            "how are you" to listOf("👋❓😊", "😊❓"),
+            "too much" to listOf("😫", "🤯", "💯"),
+            "not happy" to listOf("😔", "😕", "😢"),
+            "not good" to listOf("👎", "😕", "😬"),
+            "not sure" to listOf("🤔", "🤷"),
+            "do not want" to listOf("🙅", "👎"),
+            "do not know" to listOf("🤷", "❓"),
+            "can not wait" to listOf("🤩", "⏳✨"),
+            "can not sleep" to listOf("😫🌙", "👀💤"),
+            "no money" to listOf("💸", "🥲💰"),
+            "so tired" to listOf("😴😫", "🥱"),
+            "so happy" to listOf("🥳", "😄✨"),
+            "so mad" to listOf("😡", "🤬"),
+            "so sorry" to listOf("🙏😔", "🥺🙏"),
+            "right now" to listOf("⚡", "⏱️"),
+            "running late" to listOf("🏃💨⏰", "😰⏰"),
+            "call me" to listOf("📞🙋", "📱"),
+            "text me" to listOf("💬🙋", "📱"),
+            "good job" to listOf("👏🎉", "👍✨"),
+            "see you soon" to listOf("👋🔜", "👋😊"),
+            "have fun" to listOf("🎉😊", "🥳"),
+            "be careful" to listOf("⚠️🙏", "👀⚠️")
         ),
         words = mapOf(
             // People & pronouns
@@ -46,8 +67,8 @@ object SeedEmojiDictionary {
             "friend" to listOf("🧑‍🤝‍🧑", "🤝", "😊"),
             "family" to listOf("👨‍👩‍👧‍👦", "🏡❤️"),
             "baby" to listOf("👶", "🍼"),
-            "mom" to listOf("👩❤️", "👩‍👧"),
-            "dad" to listOf("👨❤️", "👨‍👦"),
+            "mom" to listOf("👩", "👩‍🦳", "👵"),
+            "dad" to listOf("👨", "🧔", "👴"),
 
             // Emotions & reactions
             "happy" to listOf("😊", "😄", "🥳", "😁"),

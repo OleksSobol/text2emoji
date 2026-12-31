@@ -22,7 +22,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -218,16 +217,40 @@ class BubbleOverlayService : Service() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
-        val modeButton = Button(this).apply {
+        val modeButton = TextView(this).apply {
             text = if (mode == TranslationMode.EMOJI_ONLY) "Emoji only" else "Text + Emoji"
-            isAllCaps = false
             textSize = 12f
+            setTextColor(Color.parseColor("#E8DEF8"))
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            setPadding(dpToPx(12f), dpToPx(6f), dpToPx(12f), dpToPx(6f))
+            background = GradientDrawable().apply {
+                cornerRadius = dpToPx(20f).toFloat()
+                setColor(Color.parseColor("#332D41"))
+                setStroke(dpToPx(1f), Color.parseColor("#49454F"))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginEnd = dpToPx(8f)
+            }
         }
 
-        val closeButton = Button(this).apply {
+        val closeButton = TextView(this).apply {
             text = "✕"
-            isAllCaps = false
             textSize = 14f
+            setTextColor(Color.parseColor("#CAC4D0"))
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#332D41"))
+            }
+            val closeSize = dpToPx(34f)
+            layoutParams = LinearLayout.LayoutParams(closeSize, closeSize)
             setOnClickListener { hidePopup() }
         }
 
@@ -241,11 +264,17 @@ class BubbleOverlayService : Service() {
             setHintTextColor(Color.parseColor("#938F99"))
             isSingleLine = false
             maxLines = 3
+            background = GradientDrawable().apply {
+                cornerRadius = dpToPx(12f).toFloat()
+                setColor(Color.parseColor("#2B2930"))
+                setStroke(dpToPx(1f), Color.parseColor("#49454F"))
+            }
+            setPadding(dpToPx(12f), dpToPx(10f), dpToPx(12f), dpToPx(10f))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dpToPx(8f)
+                topMargin = dpToPx(12f)
             }
         }
 
@@ -293,14 +322,20 @@ class BubbleOverlayService : Service() {
             }
         }
 
-        val copyButton = Button(this).apply {
+        val copyButton = TextView(this).apply {
             text = "Copy & Close"
-            isAllCaps = false
+            textSize = 14f
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
             isEnabled = false
+            setPadding(dpToPx(16f), dpToPx(12f), dpToPx(16f), dpToPx(12f))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            ).apply {
+                topMargin = dpToPx(4f)
+            }
             setOnClickListener {
                 if (currentOutput.isNotEmpty()) {
                     copyAndSave(currentOutput)
@@ -308,6 +343,16 @@ class BubbleOverlayService : Service() {
                 }
             }
         }
+
+        fun updateCopyButtonState(enabled: Boolean) {
+            copyButton.isEnabled = enabled
+            copyButton.background = GradientDrawable().apply {
+                cornerRadius = dpToPx(24f).toFloat()
+                setColor(Color.parseColor(if (enabled) "#D0BCFF" else "#332D41"))
+            }
+            copyButton.setTextColor(Color.parseColor(if (enabled) "#381E72" else "#79747E"))
+        }
+        updateCopyButtonState(false)
 
         fun renderTokens(rawText: String, rawResult: TranslationResult) {
             chipsRow.removeAllViews()
@@ -327,13 +372,13 @@ class BubbleOverlayService : Service() {
                 previewPlaceholder.visibility = View.VISIBLE
                 chipsScroll.visibility = View.GONE
                 swapHint.visibility = View.GONE
-                copyButton.isEnabled = false
+                updateCopyButtonState(false)
                 return
             }
 
             previewPlaceholder.visibility = View.GONE
             chipsScroll.visibility = View.VISIBLE
-            copyButton.isEnabled = true
+            updateCopyButtonState(true)
 
             var hasSwappable = false
             activeTokens.forEachIndexed { index, token ->

@@ -88,7 +88,6 @@ alert	🚨
 alien	👽,👾
 aliens	🛸,📡
 almond	🌰
-almost	≈
 alpaca	🦙
 alpha	🦁
 alphabet	🔤
@@ -136,9 +135,7 @@ application	🈸
 appreciate	🙏
 apprehend	👮,👮‍♂,👮‍♀
 approval	👏
-approximate	≈
 approximately	≅,≒
-approximation	≈
 aquarium	🪼
 aquarius	♒,🏺
 arc	◜,◝,◞,◟
@@ -308,7 +305,6 @@ believe	😮
 bell	🔔,🫑,🛎,🎐,🔕
 bellhop	🛎
 belly	🫃,🫄
-bemolle	♭
 bench	💪
 bent	🦵,🧢
 bento	🍱
@@ -510,7 +506,7 @@ caffeine	☕
 cake	🍥,🥮,🎂,🍰
 calculation	🧮
 calculator	🧮
-calculus	∫,∬
+calculus	∬
 calendar	📅,📆,🗓
 call	😥,🤙,📲
 calm	😌,🪷
@@ -744,7 +740,7 @@ contact	🔎,🔭,📡
 contain	⋭
 container	🫙
 containing	▣,◈,◉,◙
-contains	∈,∋
+contains	∋
 contour	∮
 control	🎛,🛂
 controller	🎮
@@ -928,7 +924,6 @@ dice	🎲
 die	🎲
 died	😔
 diesel	⛽
-diesis	♯
 diet	🍎
 difference	⊖
 differential	∂
@@ -951,7 +946,6 @@ disbelief	🫢,🤨,😳,🤦,🤦‍♂
 disc	🥏
 disco	🪩
 discount	🈹
-dise	♯
 disease	🦟,🪰
 disgruntled	🙍,🙍‍♂,🙍‍♀
 disguise	🥸
@@ -1072,7 +1066,6 @@ eggplant	🍆
 eggs	🪺
 eight	🕗,🕣,🎱,8⃣
 eighteen	🔞
-eighth	♪
 eightpointed	✴
 eightspoked	✳
 eightthirty	🕣
@@ -1083,7 +1076,7 @@ electrician	🧑‍🔧,👨‍🔧,👩‍🔧
 electricity	⚡,🔌
 electronic	🪫
 elegant	💃,🕺,🌹
-element	∈,∉,∋
+element	∋
 elephant	🐘
 elevator	🛗
 eleven	🕚,🕦
@@ -1104,7 +1097,7 @@ emoji	🤨
 emotion	💘,💝,💖,💗,💓
 empanada	🥟
 employed	👔
-empty	∅,🪹,🫗,🫙
+empty	🪹,🫗,🫙
 enchantment	🧝,🧝‍♂,🧝‍♀
 end	∎,🔚
 energy	🪫
@@ -1120,9 +1113,9 @@ entertainment	🎠,🎆,🎣,🎯,🎮
 entry	⛔,🚫
 envelope	✉,🧧,📨,📩
 epic	😜,😯,😱
-equal	≠,≃,≅,≈,≌
-equality	≅,≌,≖,≣,⊇
-equals	≤,≥,🟰
+equal	≃,≅,≌
+equality	≅,≌,≖,≣
+equals	🟰
 equestrian	🐎
 equine	🐴
 equivalent	≣,≳
@@ -1155,7 +1148,6 @@ exhalation	🫁
 exhale	😮‍💨
 exhaling	😮‍💨
 exhausted	🫩,😮‍💨
-exists	∃
 expendable	♟
 expensive	🫰
 experiment	🥼,🧪,🔬
@@ -1269,7 +1261,7 @@ flamenco	💃,🕺
 flamingo	🦩
 flash	📸
 flashlight	🔦
-flat	♭,🥿
+flat	🥿
 flatbed	🛻
 flatbread	🫓,🥙
 flathead	🪛
@@ -1424,7 +1416,6 @@ ginger	🦰,🫚
 giraffe	🦒
 girl	👧
 girls	👭
-given	∀
 glad	😊,🥲
 glass	🥛,🍷,🍸,🥂,🥃
 glasses	👓,🥸,🤓,🥂,🕶
@@ -1489,7 +1480,7 @@ graveyard	🪦
 gravity	🪋
 gray	🩶,🦳
 great	👏
-greaterthan	≯,≥,≧,≫,≳
+greaterthan	≯,≧,≳
 green	💚,🏌,🌳,🍏,🥬
 greetings	👋
 grey	🩶
@@ -1715,11 +1706,10 @@ index	🫰,👈,👉,👆,👇
 indifference	🤷,🤷‍♂,🤷‍♀
 indigo	🪻
 industrial	🧑‍🏭,👨‍🏭,👩‍🏭
-inequality	≮,≠,≯,≤,≥
-inequation	≠
+inequality	≮,≯
 inexpressive	😑
 infant	👶,🍼
-infinity	♾,∞
+infinity	♾
 inhalation	🫁
 injured	🩼
 injury	🤕,🩸
@@ -1729,7 +1719,7 @@ input	🔠,🔡,🔢,🔣,🔤
 insect	🦋,🫌,🐛,🐜,🐝
 instructor	🧑‍🏫,👨‍🏫,👩‍🏫
 instrument	🎷,🎺,🪊,🪗,🎸
-integral	∫,∬,∮
+integral	∬,∮
 intelligent	🤓,🧠
 intercardinal	↗,↘,↙,↖
 interlocking	🧩
@@ -1894,7 +1884,7 @@ lemon	🍋
 leo	♌,🦁
 leopard	🐆
 lesbian	🌈,🏳‍🌈
-lessthan	≮,≤,≦,≪,⋘
+lessthan	≮,≦
 lets	💃,🕺
 letter	💌,✉,📧,📨,📩
 letters	🔠,🔡,🔤
@@ -1955,7 +1945,7 @@ locked	🔒,🔏,🔐
 locker	🛅
 locomotive	🚂
 log	🪵
-logic	∏,∴,∵,⋁
+logic	∴,∵,⋁
 logical	∧,⋁
 lol	😄,😆,🤣,😂,🫠
 lollipop	🍭
@@ -2057,7 +2047,7 @@ massage	💆,💆‍♂,💆‍♀
 mate	🧉
 math	📏,📐,➖,➗,🟰
 mathematician	🧑‍🔬,👨‍🔬,👩‍🔬
-mathematics	∅,∑,≮,≯,∟
+mathematics	≮,≯,∟
 matrix	⊹
 matryoshka	🪆
 maybe	🤷,🤷‍♂,🤷‍♀
@@ -2090,7 +2080,6 @@ melt	🫠
 melted	🫕
 melting	🫠
 member	∋
-membership	∈
 memo	📝
 memorial	🪦
 men	👬,🍸,👯‍♂,🤼‍♂
@@ -2184,7 +2173,6 @@ movie	🍿,🎥,🎞,📽,🎬
 moyai	🗿
 mrs	🤶
 muah	😘,💗
-much	≪,≫,⋘,⋙
 mudslide	🛘
 mug	🍺
 mugs	🍻
@@ -2196,7 +2184,7 @@ munch	😱
 muscle	💪
 museum	🖼,🎨
 mushroom	🍄,🍄‍🟫
-music	♪,♭,♯,🔊,🎼
+music	🔊,🎼
 musical	🎼,🎵,🎶,🎹
 muslim	🕌,🕋,☪
 mustache	🥸
@@ -2214,7 +2202,7 @@ nail	💅
 name	📛
 nanny	👩‍🍼,👨‍🍼,🧑‍🍼
 nap	😴,😫,🥱,🛌
-nary	∏,∑,⋁,⋂,⋃
+nary	⋁,⋂,⋃
 nasty	🤢
 national	🏞
 natural	⋈,🫚
@@ -2263,7 +2251,7 @@ northwest	↖
 nose	👃,🥸,😤,🐽,🚅
 noses	👃
 nosey	👃
-note	♪,♭,♯,🎼,🎵
+note	🎼,🎵
 notebook	📓,📔,📒
 notepad	🗒
 notes	🎶,📝,📋
@@ -2313,7 +2301,7 @@ oolong	🍵
 oops	🤭,🙊,🫗
 open	↺,↻,😃,😄,😆
 opening	🪟
-operator	∅,∗,∘,∙,∼
+operator	∗,∘,∙,∼
 ophiuchus	⛎,🐍
 optical	💽,💿,📀
 orange	🧡,🍊,📙,🟠,🟧
@@ -2586,7 +2574,7 @@ privacy	🔏
 private	🔒
 prize	🏆,🪎
 probing	🦯,🧑‍🦯,👨‍🦯,👩‍🦯
-product	∏,⊗
+product	⊗
 professor	🧑‍🏫,👨‍🏫,👩‍🏫
 prohibit	🙅,🙅‍♂,🙅‍♀
 prohibited	🚫,🙈,🙉,🙊,🔕
@@ -2639,11 +2627,9 @@ racehorse	🏇,🐎
 racing	🏃,🏇,🐎,🏎,🏍
 racquet	🎾,🏸
 rad	😎,👌
-radical	√
 radio	📻,🔘
 radioactive	☢
 radish	🫜
-radix	√
 raft	🚣,🚣‍♂,🚣‍♀
 rage	😡,😠
 rail	🚈
@@ -2787,7 +2773,7 @@ romantic	😍,😘,💚
 rook	🐦‍⬛
 room	🧖,🚹,🚺,🧖‍♂,🧖‍♀
 rooster	🐓
-root	√,🫚,🫜
+root	🫚,🫜
 rope	🪢
 ropeway	🚡
 rose	🌹
@@ -2909,7 +2895,7 @@ seriously	💁,💁‍♂,💁‍♀
 serpent	🐍,⛎
 serve	🍦
 service	🈂,🐕‍🦺
-set	∅,∈,∩,∪,≺
+set	∩,∪,≺
 settle	🏠,🏡
 seven	🕖,🕢,7⃣
 seventhirty	🕢
@@ -2928,7 +2914,7 @@ shampoo	🧴
 shamrock	☘
 shape	🧲
 shark	🦈
-sharp	♯,🪒
+sharp	🪒
 shave	💈,🪒
 shaved	🍧
 shaven	🦲
@@ -2978,7 +2964,7 @@ shy	🫣,🪭
 sick	😷,🤒,🤢,🤮,🤧
 side	🍳
 sigh	😮‍💨
-sign	−,∞,🤘,🛑,🪧
+sign	−,🤘,🛑,🪧
 signal	🚥,🚦,🛙,📶
 sikh	🪯
 sikhism	🪯
@@ -3160,7 +3146,7 @@ springtime	🌸
 sprinkles	🧁
 sprout	🌱,🍄‍🟫
 spy	🥸,🕵,🕵‍♂,🕵‍♀
-square	√,⊹,■,□,▢
+square	⊹,■,□,▢
 squared	⊞,⊟
 squeeze	🪗
 squeezebox	🪗
@@ -3235,7 +3221,6 @@ stunned	😯
 style	😎,💇,💇‍♂,💇‍♀
 suave	😏
 subgroup	⋭
-subset	⊂,⊆
 subtract	−
 subtractionlike	⊟
 suburban	🏠,🏡
@@ -3251,7 +3236,6 @@ sugar	🧁
 suit	🕴,♠,♥,♦,♣
 suitcase	🧳
 sulk	🙎,🙎‍♂,🙎‍♀
-summation	∑
 summer	🍺,🚤
 summon	🧙,🧙‍♂,🧙‍♀
 sun	☀,🌻,🌄,🌅,🌆
@@ -3266,9 +3250,7 @@ super	🏈
 superhero	🦸,🦸‍♂,🦸‍♀
 supernatural	🧛,🧛‍♂,🧛‍♀
 superpower	🦸,🦹,🦸‍♂,🦸‍♀,🦹‍♂
-superset	⊃,⊇
 supervillain	🦹,🦹‍♂,🦹‍♀
-surd	√
 sure	😕,👌
 surf	🏄,🌊,🏄‍♂,🏄‍♀
 surfer	🏄,🌊,🏄‍♂,🏄‍♀
@@ -3375,7 +3357,6 @@ theme	🛝,🎡,🎢
 theory	⋭
 therapist	🧑‍⚕,👨‍⚕,👩‍⚕
 therapy	💆,💆‍♂,💆‍♀
-there	∃
 therefore	∴
 thermometer	🌡,🤒
 thespian	🎭
@@ -3559,7 +3540,7 @@ unicorn	🦄
 uniform	🥋
 unimpressed	😐,😑
 union	∪,⋃
-universal	∀,♾
+universal	♾
 unlock	🔓,🔑
 unlocked	🔓
 unlucky	🐈‍⬛

@@ -24,6 +24,15 @@ class DictionaryTranslator(
         var index = 0
 
         while (index < rawTokens.size) {
+            // Tier 2 smart rule: "too much laundry" -> 🧺🧺🧺 (with 🧺 as an alternative)
+            val intensifierMatch = matchIntensifierPhrase(rawTokens, index)
+            if (intensifierMatch != null) {
+                val (phraseText, consumedCount, token) = intensifierMatch
+                resultTokens += token.copy(original = phraseText)
+                index += consumedCount
+                continue
+            }
+
             val phraseMatch = matchLongestPhrase(rawTokens, index)
             if (phraseMatch != null) {
                 val (phraseText, consumedCount, emojis) = phraseMatch
@@ -65,6 +74,39 @@ class DictionaryTranslator(
         return TOKEN_REGEX.findAll(normalized)
             .map { it.value }
             .toList()
+    }
+
+    private fun matchIntensifierPhrase(
+        tokens: List<String>,
+        startIndex: Int
+    ): Triple<String, Int, TranslatedToken>? {
+        if (startIndex + 2 >= tokens.size) return null
+        val first = tokens[startIndex]
+        val second = tokens[startIndex + 1]
+        val third = tokens[startIndex + 2]
+
+        val isIntensifier = (first == "too" && second == "much") ||
+            (first == "too" && second == "many") ||
+            (first == "so" && second == "much") ||
+            (first == "so" && second == "many") ||
+            (first == "lots" && second == "of") ||
+            (first == "a" && second == "lot")
+        if (!isIntensifier) return null
+
+        val targetEmojis = lookupWordOrStem(third) ?: return null
+        val primary = targetEmojis.first()
+        val repeated = primary.repeat(3)
+        val alternatives = (listOf(primary) + targetEmojis.drop(1)).distinct()
+
+        return Triple(
+            "$first $second $third",
+            3,
+            TranslatedToken(
+                original = "$first $second $third",
+                emoji = repeated,
+                alternatives = alternatives
+            )
+        )
     }
 
     private fun matchLongestPhrase(

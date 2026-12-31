@@ -46,4 +46,16 @@ class DictionaryTranslatorTest {
         val result = translator.translate("   ", TranslationMode.EMOJI_ONLY)
         assertEquals("", result.toDisplayString())
     }
+
+    @Test
+    fun repeatsEmojiForTooMuchIntensifier() {
+        val result = translator.translate("your dad is mad about too much coffee", TranslationMode.EMOJI_ONLY)
+        assertEquals("👨😠☕☕☕", result.toDisplayString())
+    }
+
+    @Test
+    fun handlesNegationPhrases() {
+        val result = translator.translate("I'm not happy", TranslationMode.EMOJI_ONLY)
+        assertEquals("🙋😔", result.toDisplayString())
+    }
 }

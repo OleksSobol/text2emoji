@@ -44,11 +44,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,11 +64,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.mlkit.genai.common.FeatureStatus
 import com.osobol.text2emoji.translator.CldrDictionaryLoader
 import com.osobol.text2emoji.translator.DictionaryTranslator
 import com.osobol.text2emoji.translator.EmojiTranslator
+import com.osobol.text2emoji.translator.GeminiNanoTranslator
 import com.osobol.text2emoji.translator.TranslationMode
 import com.osobol.text2emoji.ui.theme.Text2emojiTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -110,7 +115,19 @@ fun Text2EmojiScreen(
         DictionaryTranslator(CldrDictionaryLoader.load(context.applicationContext))
     }
     val prefs = remember(context) { AppPreferences(context.applicationContext) }
+    val aiTranslator = remember { GeminiNanoTranslator() }
+    val scope = rememberCoroutineScope()
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var aiStatus by remember { mutableStateOf(FeatureStatus.UNAVAILABLE) }
+    var aiOutput by remember { mutableStateOf<String?>(null) }
+    var isAiLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        aiStatus = aiTranslator.checkAvailability()
+    }
+    DisposableEffect(Unit) {
+        onDispose { aiTranslator.close() }
+    }
 
     // Checks if Android's "Display over other apps" permission is granted.
     // Refreshes automatically when the user comes back from the Settings screen.
@@ -164,7 +181,12 @@ fun Text2EmojiScreen(
         }
     }
     val emojiOutput = rawResult.copy(tokens = activeTokens).toDisplayString()
-    val hasSwappableEmoji = activeTokens.any { it.alternatives.isNotEmpty() }
+    val displayOutput = aiOutput ?: emojiOutput
+    val hasSwappableEmoji = aiOutput == null && activeTokens.any { it.alternatives.isNotEmpty() }
+
+    LaunchedEffect(inputText, mode) {
+        aiOutput = null
+    }
 
     Column(
         modifier = modifier
@@ -214,11 +236,22 @@ fun Text2EmojiScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        if (emojiOutput.isEmpty()) {
+        if (displayOutput.isEmpty()) {
             Text(
                 text = "Your emojis will appear here",
                 fontSize = 16.sp,
                 lineHeight = 24.sp
+            )
+        } else if (aiOutput != null) {
+            Text(
+                text = aiOutput!!,
+                fontSize = if (mode == TranslationMode.EMOJI_ONLY) 32.sp else 20.sp,
+                lineHeight = if (mode == TranslationMode.EMOJI_ONLY) 42.sp else 30.sp
+            )
+            Text(
+                text = "Translated with on-device Gemini Nano",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             FlowRow(
@@ -278,19 +311,45 @@ fun Text2EmojiScreen(
             }
         }
 
-        Button(
-            onClick = {
-                copyToClipboard(context, emojiOutput)
-                history.remove(emojiOutput)
-                history.add(0, emojiOutput)
-                if (history.size > 10) {
-                    history.removeAt(history.lastIndex)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    copyToClipboard(context, displayOutput)
+                    history.remove(displayOutput)
+                    history.add(0, displayOutput)
+                    if (history.size > 10) {
+                        history.removeAt(history.lastIndex)
+                    }
+                    prefs.saveHistory(history)
+                },
+                enabled = displayOutput.isNotEmpty()
+            ) {
+                Text("Copy")
+            }
+
+            if (aiStatus == FeatureStatus.AVAILABLE) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            isAiLoading = true
+                            val result = aiTranslator.translate(inputText, mode)
+                            isAiLoading = false
+                            if (result != null) {
+                                aiOutput = result
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "On-device AI failed — using fast dictionary",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    },
+                    enabled = inputText.isNotBlank() && !isAiLoading
+                ) {
+                    Text(if (isAiLoading) "Thinking..." else "AI Enhance")
                 }
-                prefs.saveHistory(history)
-            },
-            enabled = emojiOutput.isNotEmpty()
-        ) {
-            Text("Copy")
+            }
         }
 
         if (history.isNotEmpty()) {
