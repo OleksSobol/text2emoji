@@ -53,6 +53,8 @@ class BubbleOverlayService : Service() {
     private var bubbleView: View? = null
     private lateinit var bubbleParams: WindowManager.LayoutParams
     private var popupView: View? = null
+    private var dismissView: TextView? = null
+    private var dismissCircle: GradientDrawable? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -76,6 +78,7 @@ class BubbleOverlayService : Service() {
 
     override fun onDestroy() {
         hidePopup()
+        hideDismissTarget()
         bubbleView?.let { view ->
             windowManager.removeView(view)
         }
@@ -149,14 +152,26 @@ class BubbleOverlayService : Service() {
                     bubbleParams.x = startX + (event.rawX - touchStartX).toInt()
                     bubbleParams.y = startY + (event.rawY - touchStartY).toInt()
                     windowManager.updateViewLayout(view, bubbleParams)
+
+                    val dx = abs(event.rawX - touchStartX)
+                    val dy = abs(event.rawY - touchStartY)
+                    if (dx >= tapSlop || dy >= tapSlop) {
+                        showDismissTarget()
+                        updateDismissHighlight(isOverDismissTarget(sizePx))
+                    }
                     true
                 }
 
                 MotionEvent.ACTION_UP -> {
                     val dx = abs(event.rawX - touchStartX)
                     val dy = abs(event.rawY - touchStartY)
+                    val shouldDismiss = (dx >= tapSlop || dy >= tapSlop) && isOverDismissTarget(sizePx)
+                    hideDismissTarget()
+
                     if (dx < tapSlop && dy < tapSlop) {
                         showPopup()
+                    } else if (shouldDismiss) {
+                        stopSelf()
                     } else {
                         snapToNearestEdge(view, sizePx, marginPx)
                     }
@@ -486,6 +501,79 @@ class BubbleOverlayService : Service() {
         prefs.saveHistory(updated)
 
         Toast.makeText(this, "Copied!", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showDismissTarget() {
+        if (dismissView != null) return
+
+        val sizePx = dpToPx(64f)
+        val circle = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.parseColor("#CC211F26"))
+            setStroke(dpToPx(2f), Color.WHITE)
+        }
+        dismissCircle = circle
+
+        val target = TextView(this).apply {
+            text = "✕"
+            textSize = 22f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = circle
+            elevation = dpToPx(6f).toFloat()
+        }
+
+        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+
+        val params = WindowManager.LayoutParams(
+            sizePx,
+            sizePx,
+            layoutType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y = dpToPx(48f)
+        }
+
+        windowManager.addView(target, params)
+        dismissView = target
+    }
+
+    private fun hideDismissTarget() {
+        dismissView?.let { view ->
+            windowManager.removeView(view)
+        }
+        dismissView = null
+        dismissCircle = null
+    }
+
+    private fun updateDismissHighlight(isHovered: Boolean) {
+        dismissCircle?.setColor(
+            Color.parseColor(if (isHovered) "#E5B3261E" else "#CC211F26")
+        )
+    }
+
+    private fun isOverDismissTarget(bubbleSizePx: Int): Boolean {
+        val screenWidth = resources.displayMetrics.widthPixels
+        val screenHeight = resources.displayMetrics.heightPixels
+
+        val bubbleCenterX = bubbleParams.x + bubbleSizePx / 2f
+        val bubbleCenterY = bubbleParams.y + bubbleSizePx / 2f
+
+        val targetCenterX = screenWidth / 2f
+        val targetCenterY = screenHeight - dpToPx(80f)
+
+        val dx = bubbleCenterX - targetCenterX
+        val dy = bubbleCenterY - targetCenterY
+        val hitRadius = dpToPx(72f)
+        return (dx * dx + dy * dy) <= (hitRadius * hitRadius)
     }
 
     private fun snapToNearestEdge(view: View, sizePx: Int, marginPx: Int) {

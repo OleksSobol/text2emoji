@@ -1,10 +1,14 @@
 package com.osobol.text2emoji
 
+import android.app.StatusBarManager
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
@@ -410,6 +414,15 @@ fun Text2EmojiScreen(
                     }
                 }
 
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    OutlinedButton(
+                        onClick = { requestQuickSettingsTile(context) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Add Quick Settings tile")
+                    }
+                }
+
                 OutlinedButton(
                     onClick = {
                         history.clear()
@@ -439,6 +452,29 @@ private fun openOverlayPermissionSettings(context: Context) {
         Uri.parse("package:${context.packageName}")
     )
     context.startActivity(intent)
+}
+
+private fun requestQuickSettingsTile(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val statusBarManager = context.getSystemService(StatusBarManager::class.java)
+        statusBarManager.requestAddTileService(
+            ComponentName(context, BubbleTileService::class.java),
+            "text2emoji",
+            Icon.createWithResource(context, R.drawable.ic_tile_bubble),
+            context.mainExecutor
+        ) { result ->
+            val msg = when (result) {
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
+                    "Quick Settings tile added!"
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                    "Tile is already in Quick Settings"
+                else -> null
+            }
+            if (msg != null) {
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 }
     
 

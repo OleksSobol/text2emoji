@@ -2,7 +2,7 @@
 
 This plan breaks **text2emoji** into small, testable phases so we can ship a clean first version quickly while learning Kotlin step by step, and keep the architecture ready for future offline AI upgrades.
 
-> **Current status:** Phase 0 complete ✅ · Phase 1 complete ✅ (3,805 words + 1,225 CLDR phrases) · Phase 2 complete ✅ · Phase 3 in progress (**Step 4: bottom `X` dismiss target**).
+> **Current status:** Phase 0 complete ✅ · Phase 1 complete ✅ (3,805 words + 1,225 CLDR phrases) · Phase 2 complete ✅ · Phase 3 complete ✅ (**next: Phase 4 — Polish & Google Play Release**).
 
 ---
 
@@ -76,13 +76,13 @@ Goal: Deliver the signature `text2emoji` bubble experience.
 - [ ] Implement `BubbleOverlayService` (Foreground Service + `WindowManager`):
   - [x] Persistent low-priority notification with **Pause / Dismiss** actions
   - [x] Draggable bubble that snaps to the left/right screen edge
-  - [ ] Bottom `X` dismiss target when dragging
+  - [x] Bottom `X` dismiss target when dragging
   - [x] Quick-input popup card with auto-focused text field & live emoji preview (draggable header)
   - [x] Mode toggle & tap-to-swap alternatives inside the popup
   - [x] One-tap copy to clipboard → `"Copied!"` toast → collapse back to bubble
   - [x] Auto-minimize app when starting the bubble
 - [ ] Add bubble size & opacity controls in Settings
-- [ ] Add **Quick Settings Tile** (`TileService`) to toggle the bubble from the pull-down shade
+- [x] Add **Quick Settings Tile** (`TileService`) to toggle the bubble from the pull-down shade (with Android 13+ **Add Quick Settings tile** button)
 - [ ] Test thoroughly on physical device across:
   - [ ] App switching (chat apps, browsers, notes)
   - [ ] Soft keyboard focus & back button dismissal
