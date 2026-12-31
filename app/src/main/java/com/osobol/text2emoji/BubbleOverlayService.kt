@@ -68,9 +68,12 @@ class BubbleOverlayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_UPDATE_APPEARANCE -> updateBubbleAppearance()
         }
         return START_STICKY
     }
@@ -89,7 +92,8 @@ class BubbleOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun showBubble() {
-        val sizePx = dpToPx(56f)
+        val sizeDp = prefs.loadBubbleSizeDp()
+        val sizePx = dpToPx(sizeDp)
         val marginPx = dpToPx(12f)
 
         val circle = GradientDrawable().apply {
@@ -100,10 +104,12 @@ class BubbleOverlayService : Service() {
 
         val view = TextView(this).apply {
             text = "😀"
-            textSize = 24f
+            textSize = 24f * (sizeDp / AppPreferences.DEFAULT_BUBBLE_SIZE_DP)
+            alpha = prefs.loadBubbleOpacity()
             gravity = Gravity.CENTER
             background = circle
             elevation = dpToPx(6f).toFloat()
+            contentDescription = "Open text2emoji bubble"
         }
 
         val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -125,12 +131,25 @@ class BubbleOverlayService : Service() {
             y = dpToPx(220f)
         }
 
-        attachDragAndTapListener(view, sizePx, marginPx)
+        attachDragAndTapListener(view, marginPx)
         windowManager.addView(view, bubbleParams)
         bubbleView = view
     }
 
-    private fun attachDragAndTapListener(view: View, sizePx: Int, marginPx: Int) {
+    private fun updateBubbleAppearance() {
+        val view = bubbleView as? TextView ?: return
+        val sizeDp = prefs.loadBubbleSizeDp()
+        val sizePx = dpToPx(sizeDp)
+        val marginPx = dpToPx(12f)
+
+        view.textSize = 24f * (sizeDp / AppPreferences.DEFAULT_BUBBLE_SIZE_DP)
+        view.alpha = prefs.loadBubbleOpacity()
+        bubbleParams.width = sizePx
+        bubbleParams.height = sizePx
+        snapToNearestEdge(view, sizePx, marginPx)
+    }
+
+    private fun attachDragAndTapListener(view: View, marginPx: Int) {
         var startX = 0
         var startY = 0
         var touchStartX = 0f
@@ -156,7 +175,7 @@ class BubbleOverlayService : Service() {
                     val dy = abs(event.rawY - touchStartY)
                     if (dx >= tapSlop || dy >= tapSlop) {
                         showDismissTarget()
-                        updateDismissHighlight(isOverDismissTarget(sizePx))
+                        updateDismissHighlight(isOverDismissTarget(bubbleParams.width))
                     }
                     true
                 }
@@ -164,7 +183,7 @@ class BubbleOverlayService : Service() {
                 MotionEvent.ACTION_UP -> {
                     val dx = abs(event.rawX - touchStartX)
                     val dy = abs(event.rawY - touchStartY)
-                    val shouldDismiss = (dx >= tapSlop || dy >= tapSlop) && isOverDismissTarget(sizePx)
+                    val shouldDismiss = (dx >= tapSlop || dy >= tapSlop) && isOverDismissTarget(bubbleParams.width)
                     hideDismissTarget()
 
                     if (dx < tapSlop && dy < tapSlop) {
@@ -172,7 +191,7 @@ class BubbleOverlayService : Service() {
                     } else if (shouldDismiss) {
                         stopSelf()
                     } else {
-                        snapToNearestEdge(view, sizePx, marginPx)
+                        snapToNearestEdge(view, bubbleParams.width, marginPx)
                     }
                     true
                 }
@@ -245,11 +264,12 @@ class BubbleOverlayService : Service() {
             gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
+            contentDescription = "Close popup"
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.parseColor("#332D41"))
             }
-            val closeSize = dpToPx(34f)
+            val closeSize = dpToPx(40f)
             layoutParams = LinearLayout.LayoutParams(closeSize, closeSize)
             setOnClickListener { hidePopup() }
         }
@@ -414,6 +434,7 @@ class BubbleOverlayService : Service() {
                         marginEnd = dpToPx(6f)
                     }
                     if (canSwap) {
+                        contentDescription = "$label, tap to swap alternative"
                         background = GradientDrawable().apply {
                             cornerRadius = dpToPx(10f).toFloat()
                             setColor(Color.parseColor("#4F378B"))
@@ -566,6 +587,7 @@ class BubbleOverlayService : Service() {
             gravity = Gravity.CENTER
             background = circle
             elevation = dpToPx(6f).toFloat()
+            contentDescription = "Drop here to stop bubble"
         }
 
         val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -659,7 +681,7 @@ class BubbleOverlayService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_tile_bubble)
             .setContentTitle("text2emoji bubble is active")
             .setContentText("Tap to open app or stop the bubble")
             .setContentIntent(openAppIntent)
@@ -676,6 +698,7 @@ class BubbleOverlayService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.osobol.text2emoji.STOP_BUBBLE"
+        const val ACTION_UPDATE_APPEARANCE = "com.osobol.text2emoji.UPDATE_BUBBLE_APPEARANCE"
         private const val CHANNEL_ID = "text2emoji_bubble"
         private const val NOTIFICATION_ID = 1001
 
@@ -690,6 +713,15 @@ class BubbleOverlayService : Service() {
             } else {
                 context.startService(intent)
             }
+        }
+
+        fun updateAppearance(context: Context) {
+            if (!isRunning) return
+            context.startService(
+                Intent(context, BubbleOverlayService::class.java).apply {
+                    action = ACTION_UPDATE_APPEARANCE
+                }
+            )
         }
 
         fun stop(context: Context) {

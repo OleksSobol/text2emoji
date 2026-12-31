@@ -51,12 +51,44 @@ class AppPreferences(context: Context) {
         prefs.edit().remove(KEY_HISTORY).apply()
     }
 
-    private companion object {
-        const val PREFS_NAME = "text2emoji_prefs"
-        const val KEY_MODE = "default_mode"
-        const val KEY_THEME = "app_theme"
-        const val KEY_HISTORY = "recent_history"
+    fun loadBubbleSizeDp(): Float {
+        return prefs.getFloat(KEY_BUBBLE_SIZE_DP, DEFAULT_BUBBLE_SIZE_DP)
+            .coerceIn(MIN_BUBBLE_SIZE_DP, MAX_BUBBLE_SIZE_DP)
+    }
+
+    fun saveBubbleSizeDp(sizeDp: Float) {
+        prefs.edit()
+            .putFloat(KEY_BUBBLE_SIZE_DP, sizeDp.coerceIn(MIN_BUBBLE_SIZE_DP, MAX_BUBBLE_SIZE_DP))
+            .apply()
+    }
+
+    fun loadBubbleOpacity(): Float {
+        return prefs.getFloat(KEY_BUBBLE_OPACITY, DEFAULT_BUBBLE_OPACITY)
+            .coerceIn(MIN_BUBBLE_OPACITY, MAX_BUBBLE_OPACITY)
+    }
+
+    fun saveBubbleOpacity(opacity: Float) {
+        prefs.edit()
+            .putFloat(KEY_BUBBLE_OPACITY, opacity.coerceIn(MIN_BUBBLE_OPACITY, MAX_BUBBLE_OPACITY))
+            .apply()
+    }
+
+    companion object {
+        const val MIN_BUBBLE_SIZE_DP = 44f
+        const val MAX_BUBBLE_SIZE_DP = 76f
+        const val DEFAULT_BUBBLE_SIZE_DP = 56f
+
+        const val MIN_BUBBLE_OPACITY = 0.4f
+        const val MAX_BUBBLE_OPACITY = 1.0f
+        const val DEFAULT_BUBBLE_OPACITY = 1.0f
+
+        private const val PREFS_NAME = "text2emoji_prefs"
+        private const val KEY_MODE = "default_mode"
+        private const val KEY_THEME = "app_theme"
+        private const val KEY_HISTORY = "recent_history"
+        private const val KEY_BUBBLE_SIZE_DP = "bubble_size_dp"
+        private const val KEY_BUBBLE_OPACITY = "bubble_opacity"
         // Rare delimiter so normal spaces and emojis inside history items are never split.
-        const val HISTORY_SEPARATOR = "\u001F"
+        private const val HISTORY_SEPARATOR = "\u001F"
     }
 }

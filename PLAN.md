@@ -72,8 +72,8 @@ Goal: Deliver the signature `text2emoji` bubble experience.
 
 - [x] Declare and guide users through permissions:
   - [x] `SYSTEM_ALERT_WINDOW` ("Draw over other apps")
-  - [ ] `POST_NOTIFICATIONS` (Android 13+) for the foreground service notification
-- [ ] Implement `BubbleOverlayService` (Foreground Service + `WindowManager`):
+  - [x] `POST_NOTIFICATIONS` (Android 13+) for the foreground service notification
+- [x] Implement `BubbleOverlayService` (Foreground Service + `WindowManager`):
   - [x] Persistent low-priority notification with **Pause / Dismiss** actions
   - [x] Draggable bubble that snaps to the left/right screen edge
   - [x] Bottom `X` dismiss target when dragging
@@ -81,7 +81,7 @@ Goal: Deliver the signature `text2emoji` bubble experience.
   - [x] Mode toggle & tap-to-swap alternatives inside the popup
   - [x] One-tap copy to clipboard → `"Copied!"` toast → collapse back to bubble
   - [x] Auto-minimize app when starting the bubble
-- [ ] Add bubble size & opacity controls in Settings
+- [x] Add bubble size & opacity controls in Settings
 - [x] Add **Quick Settings Tile** (`TileService`) to toggle the bubble from the pull-down shade (with Android 13+ **Add Quick Settings tile** button)
 - [ ] Test thoroughly on physical device across:
   - [ ] App switching (chat apps, browsers, notes)
@@ -93,12 +93,12 @@ Goal: Deliver the signature `text2emoji` bubble experience.
 ## Phase 4 — Polish & Google Play Release (v1.0)
 Goal: Prepare and publish a clean, compliant v1.0 on Google Play.
 
-- [ ] Create app icon, bubble icon, and splash screen
-- [ ] Improve empty states, onboarding flow, and accessibility (content descriptions, touch targets)
-- [ ] Review Play Store policy requirements for `SYSTEM_ALERT_WINDOW` and foreground services
-- [ ] Write Privacy Policy (easy: app works 100% offline, collects no data)
+- [x] Create app icon, bubble icon, and splash screen
+- [x] Improve empty states, onboarding flow, and accessibility (content descriptions, touch targets)
+- [x] Review Play Store policy requirements for `SYSTEM_ALERT_WINDOW` and foreground services
+- [x] Write Privacy Policy (easy: app works 100% offline, collects no data)
 - [ ] Generate signed release build (`.aab`), test on physical device
-- [ ] Prepare Play Store listing (short/full description, screenshots, feature graphic)
+- [x] Prepare Play Store listing (short/full description, screenshots, feature graphic)
 - [ ] Publish to Internal Testing → Closed Testing → Production
 
 ---

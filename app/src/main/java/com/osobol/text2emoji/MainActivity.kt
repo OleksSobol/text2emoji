@@ -1,11 +1,13 @@
 package com.osobol.text2emoji
 
+import android.Manifest
 import android.app.StatusBarManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
@@ -13,14 +15,17 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -32,6 +37,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +46,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,9 +67,13 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -76,6 +89,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
@@ -133,19 +147,46 @@ fun Text2EmojiScreen(
         onDispose { aiTranslator.close() }
     }
 
-    // Checks if Android's "Display over other apps" permission is granted.
+    // Checks if Android's "Display over other apps" and notification permissions are granted.
     // Refreshes automatically when the user comes back from the Settings screen.
     var hasOverlayPermission by remember {
         mutableStateOf(Settings.canDrawOverlays(context))
     }
+    var hasNotificationPermission by remember {
+        mutableStateOf(hasPostNotificationPermission(context))
+    }
     var isBubbleRunning by remember {
         mutableStateOf(BubbleOverlayService.isRunning)
     }
+
+    fun launchBubble() {
+        BubbleOverlayService.start(context)
+        isBubbleRunning = true
+        showSettings = false
+        (context as? ComponentActivity)?.moveTaskToBack(true)
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotificationPermission = granted || hasPostNotificationPermission(context)
+        launchBubble()
+    }
+
+    fun startBubbleWithPermissionCheck() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            launchBubble()
+        }
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasOverlayPermission = Settings.canDrawOverlays(context)
+                hasNotificationPermission = hasPostNotificationPermission(context)
                 isBubbleRunning = BubbleOverlayService.isRunning
             }
         }
@@ -156,6 +197,8 @@ fun Text2EmojiScreen(
     // State: rememberSaveable keeps these alive across screen rotation too.
     var inputText by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf(prefs.loadMode()) }
+    var bubbleSizeDp by remember { mutableStateOf(prefs.loadBubbleSizeDp()) }
+    var bubbleOpacity by remember { mutableStateOf(prefs.loadBubbleOpacity()) }
 
     // Derived value: re-calculated automatically when inputText or mode changes.
     val rawResult = translator.translate(inputText, mode)
@@ -237,15 +280,48 @@ fun Text2EmojiScreen(
             value = inputText,
             onValueChange = { newText -> inputText = newText },
             label = { Text("Type something...") },
+            trailingIcon = if (inputText.isNotEmpty()) {
+                {
+                    TextButton(
+                        onClick = { inputText = "" },
+                        modifier = Modifier.semantics { contentDescription = "Clear input text" }
+                    ) {
+                        Text("Clear")
+                    }
+                }
+            } else {
+                null
+            },
             modifier = Modifier.fillMaxWidth()
         )
 
         if (displayOutput.isEmpty()) {
-            Text(
-                text = "Your emojis will appear here",
-                fontSize = 16.sp,
-                lineHeight = 24.sp
-            )
+            if (inputText.isBlank()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Type a message or try an example:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        SAMPLE_PHRASES.forEach { sample ->
+                            SuggestionChip(
+                                onClick = { inputText = sample },
+                                label = { Text(sample) }
+                            )
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    text = "No emojis matched yet — try adding a noun, verb, or switching to Text + Emoji",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         } else if (aiOutput != null) {
             Text(
                 text = aiOutput!!,
@@ -287,11 +363,16 @@ fun Text2EmojiScreen(
                             MaterialTheme.colorScheme.surface
                         },
                         modifier = if (canSwap) {
-                            Modifier.clickable {
-                                val current = selectedChoices[index] ?: 0
-                                val next = if (current + 1 < allChoices.size) current + 1 else 0
-                                selectedChoices[index] = next
-                            }
+                            Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .semantics {
+                                    contentDescription = "$label, tap to swap alternative"
+                                }
+                                .clickable {
+                                    val current = selectedChoices[index] ?: 0
+                                    val next = if (current + 1 < allChoices.size) current + 1 else 0
+                                    selectedChoices[index] = next
+                                }
                         } else {
                             Modifier
                         }
@@ -414,6 +495,57 @@ fun Text2EmojiScreen(
                 }
             }
         }
+
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Floating Bubble",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    text = when {
+                        !hasOverlayPermission ->
+                            "Use text2emoji inside any chat app, 100% offline. Allow \"Display over other apps\" to enable the floating bubble."
+                        isBubbleRunning ->
+                            "Bubble is active on your screen. Drag it to the bottom X to dismiss anytime."
+                        else ->
+                            "Open a quick emoji converter over WhatsApp, Messages, or any app."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (hasOverlayPermission) {
+                    OutlinedButton(
+                        onClick = {
+                            if (isBubbleRunning) {
+                                BubbleOverlayService.stop(context)
+                                isBubbleRunning = false
+                            } else {
+                                startBubbleWithPermissionCheck()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (isBubbleRunning) "Stop Bubble" else "Start Bubble")
+                    }
+                } else {
+                    Button(
+                        onClick = { openOverlayPermissionSettings(context) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Enable Floating Bubble")
+                    }
+                }
+            }
+        }
     }
 
     if (showSettings) {
@@ -421,6 +553,7 @@ fun Text2EmojiScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 12.dp)
                     .padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -481,10 +614,7 @@ fun Text2EmojiScreen(
                                 BubbleOverlayService.stop(context)
                                 isBubbleRunning = false
                             } else {
-                                BubbleOverlayService.start(context)
-                                isBubbleRunning = true
-                                showSettings = false
-                                (context as? ComponentActivity)?.moveTaskToBack(true)
+                                startBubbleWithPermissionCheck()
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -514,6 +644,58 @@ fun Text2EmojiScreen(
                     }
                 }
 
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Bubble size",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = "${bubbleSizeDp.toInt()} dp",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Slider(
+                        value = bubbleSizeDp,
+                        onValueChange = { newSize ->
+                            bubbleSizeDp = newSize
+                            prefs.saveBubbleSizeDp(newSize)
+                            BubbleOverlayService.updateAppearance(context)
+                        },
+                        valueRange = AppPreferences.MIN_BUBBLE_SIZE_DP..AppPreferences.MAX_BUBBLE_SIZE_DP,
+                        modifier = Modifier.semantics { contentDescription = "Bubble size" }
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Bubble opacity",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = "${(bubbleOpacity * 100).toInt()}%",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Slider(
+                        value = bubbleOpacity,
+                        onValueChange = { newOpacity ->
+                            bubbleOpacity = newOpacity
+                            prefs.saveBubbleOpacity(newOpacity)
+                            BubbleOverlayService.updateAppearance(context)
+                        },
+                        valueRange = AppPreferences.MIN_BUBBLE_OPACITY..AppPreferences.MAX_BUBBLE_OPACITY,
+                        modifier = Modifier.semantics { contentDescription = "Bubble opacity" }
+                    )
+                }
+
                 OutlinedButton(
                     onClick = {
                         history.clear()
@@ -527,6 +709,21 @@ fun Text2EmojiScreen(
             }
         }
     }
+}
+
+private val SAMPLE_PHRASES = listOf(
+    "on my way",
+    "stuck in traffic",
+    "love you too",
+    "need coffee"
+)
+
+private fun hasPostNotificationPermission(context: Context): Boolean {
+    return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
 }
 
 private fun copyToClipboard(context: Context, text: String) {
