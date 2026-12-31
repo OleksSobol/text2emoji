@@ -97,9 +97,9 @@ Goal: Prepare and publish a clean, compliant v1.0 on Google Play.
 - [x] Improve empty states, onboarding flow, and accessibility (content descriptions, touch targets)
 - [x] Review Play Store policy requirements for `SYSTEM_ALERT_WINDOW` and foreground services
 - [x] Write Privacy Policy (easy: app works 100% offline, collects no data)
-- [ ] Generate signed release build (`.aab`), test on physical device
+- [x] Generate signed release build (`.aab`), test on physical device
 - [x] Draft Play Store listing text & compliance declarations (`PLAY_STORE_LISTING.md`)
-- [ ] Capture Play Store screenshots and create feature graphic
+- [x] Capture Play Store screenshots and create feature graphic
 - [ ] Publish to Internal Testing → Closed Testing → Production
 
 ---
@@ -121,5 +121,5 @@ Goal: Understand full sentences, tone, and idioms completely offline.
 - [ ] Multi-language dictionaries (Spanish, Ukrainian, etc.)
 - [ ] Favorite / pinned emoji phrases
 - [ ] Custom user shortcuts (map your own word/phrase to an emoji combo)
-- [ ] Android Share Sheet integration (`Share text` → `text2emoji` → copy)
+- [x] Android Share Sheet integration (`Share text` / text selection → `text2emoji` → copy)
 - [ ] Optional home screen widget

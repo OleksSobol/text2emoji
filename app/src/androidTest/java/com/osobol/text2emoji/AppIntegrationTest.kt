@@ -1,5 +1,6 @@
 package com.osobol.text2emoji
 
+import android.content.Intent
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -94,11 +95,32 @@ class AppIntegrationTest {
 
     @Test
     fun settingsSheetDisplaysBubbleSizeAndOpacityControls() {
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithContentDescription("Settings").performClick()
 
         composeRule.onNodeWithText("Bubble size").performScrollTo().assertExists()
         composeRule.onNodeWithText("Bubble opacity").performScrollTo().assertExists()
         composeRule.onNodeWithContentDescription("Bubble size").assertExists()
         composeRule.onNodeWithContentDescription("Bubble opacity").assertExists()
+    }
+
+    @Test
+    fun extractSharedTextHandlesSendAndProcessTextIntents() {
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "  on my way  ")
+        }
+        assertEquals("on my way", extractSharedText(sendIntent))
+
+        val processTextIntent = Intent(Intent.ACTION_PROCESS_TEXT).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_PROCESS_TEXT, "stuck in traffic")
+        }
+        assertEquals("stuck in traffic", extractSharedText(processTextIntent))
+
+        val blankIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "   ")
+        }
+        assertEquals(null, extractSharedText(blankIntent))
     }
 }

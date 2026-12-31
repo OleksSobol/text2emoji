@@ -1,5 +1,6 @@
 package com.osobol.text2emoji
 
+import android.animation.ValueAnimator
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -21,6 +22,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.HorizontalScrollView
@@ -51,6 +53,7 @@ class BubbleOverlayService : Service() {
 
     private var bubbleView: View? = null
     private lateinit var bubbleParams: WindowManager.LayoutParams
+    private var snapAnimator: ValueAnimator? = null
     private var popupView: View? = null
     private var dismissView: TextView? = null
     private var dismissCircle: GradientDrawable? = null
@@ -79,6 +82,8 @@ class BubbleOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        snapAnimator?.cancel()
+        snapAnimator = null
         hidePopup()
         hideDismissTarget()
         bubbleView?.let { view ->
@@ -96,9 +101,11 @@ class BubbleOverlayService : Service() {
         val sizePx = dpToPx(sizeDp)
         val marginPx = dpToPx(12f)
 
-        val circle = GradientDrawable().apply {
+        val circle = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor("#7C5DFA"), Color.parseColor("#4F378B"))
+        ).apply {
             shape = GradientDrawable.OVAL
-            setColor(Color.parseColor("#6750A4"))
             setStroke(dpToPx(2f), Color.WHITE)
         }
 
@@ -159,6 +166,7 @@ class BubbleOverlayService : Service() {
         view.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    snapAnimator?.cancel()
                     startX = bubbleParams.x
                     startY = bubbleParams.y
                     touchStartX = event.rawX
@@ -646,12 +654,27 @@ class BubbleOverlayService : Service() {
     private fun snapToNearestEdge(view: View, sizePx: Int, marginPx: Int) {
         val screenWidth = resources.displayMetrics.widthPixels
         val centerX = bubbleParams.x + sizePx / 2
-        bubbleParams.x = if (centerX < screenWidth / 2) {
+        val targetX = if (centerX < screenWidth / 2) {
             marginPx
         } else {
             screenWidth - sizePx - marginPx
         }
-        windowManager.updateViewLayout(view, bubbleParams)
+        val startX = bubbleParams.x
+        if (startX == targetX) {
+            windowManager.updateViewLayout(view, bubbleParams)
+            return
+        }
+        snapAnimator?.cancel()
+        snapAnimator = ValueAnimator.ofInt(startX, targetX).apply {
+            duration = 220L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { anim ->
+                if (bubbleView !== view) return@addUpdateListener
+                bubbleParams.x = anim.animatedValue as Int
+                windowManager.updateViewLayout(view, bubbleParams)
+            }
+            start()
+        }
     }
 
     private fun createNotificationChannel() {

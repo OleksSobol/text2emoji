@@ -18,6 +18,8 @@ captures/
 *.dex
 *.jks
 *.keystore
+*.p12
+keystore.properties
 
 # Logs & OS
 *.log

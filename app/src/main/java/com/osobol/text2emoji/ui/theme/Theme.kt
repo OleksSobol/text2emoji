@@ -9,35 +9,54 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = BrandVioletDark,
+    onPrimary = BrandOnVioletDark,
+    primaryContainer = BrandVioletContainerDark,
+    onPrimaryContainer = BrandOnVioletContainerDark,
+    secondary = BrandSecondaryDark,
+    secondaryContainer = BrandSecondaryContainerDark,
+    onSecondaryContainer = BrandOnSecondaryContainerDark,
+    tertiary = BrandGoldDark,
+    tertiaryContainer = BrandGoldContainerDark,
+    background = BrandBackgroundDark,
+    onBackground = Color(0xFFEAE4F2),
+    surface = BrandSurfaceDark,
+    onSurface = Color(0xFFEAE4F2),
+    surfaceVariant = BrandSurfaceContainerDark,
+    onSurfaceVariant = Color(0xFFCBC3D8),
+    outline = BrandOutlineDark
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primary = BrandVioletLight,
+    onPrimary = BrandOnVioletLight,
+    primaryContainer = BrandVioletContainerLight,
+    onPrimaryContainer = BrandOnVioletContainerLight,
+    secondary = BrandSecondaryLight,
+    secondaryContainer = BrandSecondaryContainerLight,
+    onSecondaryContainer = BrandOnSecondaryContainerLight,
+    tertiary = BrandGoldLight,
+    tertiaryContainer = BrandGoldContainerLight,
+    background = BrandBackgroundLight,
+    onBackground = Color(0xFF1C1924),
+    surface = BrandSurfaceLight,
+    onSurface = Color(0xFF1C1924),
+    surfaceVariant = BrandSurfaceContainerLight,
+    onSurfaceVariant = Color(0xFF494454),
+    outline = BrandOutlineLight
 )
 
 @Composable
 fun Text2emojiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -48,6 +67,16 @@ fun Text2emojiTheme(
 
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
+    }
+
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.isAppearanceLightStatusBars = !darkTheme
+            insetsController.isAppearanceLightNavigationBars = !darkTheme
+        }
     }
 
     MaterialTheme(
