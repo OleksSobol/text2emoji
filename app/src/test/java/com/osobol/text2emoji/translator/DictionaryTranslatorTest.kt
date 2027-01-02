@@ -78,4 +78,11 @@ class DictionaryTranslatorTest {
         )
         assertEquals("🙏🏡💬❗", result.toDisplayString())
     }
+
+    @Test
+    fun translatesExpletiveAndExpressiveSlang() {
+        assertEquals("🤬❓", translator.translate("wtf", TranslationMode.EMOJI_ONLY).toDisplayString())
+        assertEquals("🤬😈", translator.translate("fucking hell", TranslationMode.EMOJI_ONLY).toDisplayString())
+        assertEquals("🐂💩👎", translator.translate("this bullshit sucks", TranslationMode.EMOJI_ONLY).toDisplayString())
+    }
 }
